@@ -1,0 +1,8 @@
+[package]
+name = "ipc"
+description = "Single definition of the messages between the app and the audio engine sidecar"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]

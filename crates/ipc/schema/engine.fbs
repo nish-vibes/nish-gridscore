@@ -1,0 +1,13 @@
+// Engine messages: the schema the C++ sidecar is generated from.
+// Keep in step with crates/ipc/src/lib.rs (the Rust side is the source of truth;
+// a test there checks the message list against this file).
+namespace gridscore.ipc;
+
+// Phase 0 messages. Later phases add note events, transport and plugin hosting.
+enum CommandTag : ubyte { Ping = 1, ListDevices = 2, OpenDevice = 3, PlayTestTone = 4, Stop = 5 }
+enum EventTag   : ubyte { Pong = 1, DeviceList = 2, DeviceOpened = 3, TestToneStarted = 4, Stopped = 5, Error = 6 }
+
+table OpenDevice   { driver: string; device: string; }
+table PlayTestTone { frequency_hz: float; duration_ms: uint; }
+table DeviceList   { devices: [string]; }
+table ErrorInfo    { code: uint; message: string; }

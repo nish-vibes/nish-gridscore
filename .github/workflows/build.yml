@@ -1,0 +1,24 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  rust:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+# Added in later pieces of Phase 0, each with its own job:
+#   ui      pnpm install, Vitest
+#   engine  CMake build of the JUCE sidecar
+#   bundle  Tauri NSIS installer, per-user install (no admin rights);
+#           upload the test build with actions/upload-artifact and `retention-days: 7`
+#   licences  cargo-deny against the allowed list in THIRD-PARTY-NOTICES.md
