@@ -17,13 +17,8 @@ fn real_engine_round_trip() {
         eprintln!("GRIDSCORE_ENGINE not set: skipping the real engine test");
         return;
     };
-    let mut e = Engine::new(
-        process_spawner(path),
-        Duration::from_secs(10),
-        RestartPolicy::default(),
-    );
-    e.start()
-        .expect("engine starts and answers Ping with our protocol");
+    let mut e = Engine::new(process_spawner(path), Duration::from_secs(10), RestartPolicy::default());
+    e.start().expect("engine starts and answers Ping with our protocol");
     assert_eq!(*e.state(), EngineState::Running);
 
     match e.request(&Command::ListDevices).unwrap() {
@@ -35,16 +30,8 @@ fn real_engine_round_trip() {
         other => panic!("expected a device list, got {other:?}"),
     }
 
-    let err = e
-        .request(&Command::OpenDevice {
-            driver: "No Such Driver".into(),
-            device: String::new(),
-        })
-        .unwrap_err();
-    assert!(
-        matches!(err, EngineError::Engine { code: 2, .. }),
-        "{err:?}"
-    );
+    let err = e.request(&Command::OpenDevice { driver: "No Such Driver".into(), device: String::new() }).unwrap_err();
+    assert!(matches!(err, EngineError::Engine { code: 2, .. }), "{err:?}");
 
     assert_eq!(e.request(&Command::Stop).unwrap(), Event::Stopped);
     assert_eq!(e.starts, 1, "the engine must not have been restarted");
@@ -66,10 +53,7 @@ fn real_engine_exits_when_the_app_goes_away() {
             assert!(status.success(), "engine exited with {status}");
             break;
         }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "engine did not exit after its input closed"
-        );
+        assert!(std::time::Instant::now() < deadline, "engine did not exit after its input closed");
         std::thread::sleep(Duration::from_millis(50));
     }
 }

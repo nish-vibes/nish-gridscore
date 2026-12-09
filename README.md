@@ -2,7 +2,7 @@
 
 Windows desktop score editor with a MIDI-edit overlay drawn on the staff. Project files use the `.nishgrid` extension.
 
-Status: Phase 0 (Foundation), Phase 1 (Core model) and the first pass of Phase 2 (Edit view). The architecture doc and build plan are the source of truth.
+Status: Phases 0–3 (Foundation, Core model, Edit view, Editing), first pass. See the architecture doc for the gates. The architecture doc and build plan are the source of truth.
 
 ## Layout
 
@@ -10,6 +10,7 @@ Status: Phase 0 (Foundation), Phase 1 (Core model) and the first pass of Phase 2
 | --- | --- |
 | `crates/pitch-resolver` | Written note to MIDI pitch: accidentals, ties, key, clef, ottava, transposition |
 | `crates/layout-prop` | Proportional layout for the Edit view: rows, noteheads, stems, ledger lines, accidentals, bar marks |
+| `crates/session` | The open document: undo history, step input, typed commands, and the JSON replies the UI gets |
 | `crates/score-model` | The score: entities, commands with undo, snapshots, the `.nishgrid` file |
 | `crates/ipc` | Messages between the app and the audio engine, the frame format, and the client that starts and restarts the engine |
 | `engine` | JUCE audio engine sidecar (C++); see `engine/README.md` |

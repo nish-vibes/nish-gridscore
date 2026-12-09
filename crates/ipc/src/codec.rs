@@ -61,14 +61,10 @@ impl<'a> Reader<'a> {
         Ok(head)
     }
     fn u32(&mut self) -> Result<u32, DecodeError> {
-        Ok(u32::from_le_bytes(
-            self.take(4)?.try_into().expect("4 bytes"),
-        ))
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().expect("4 bytes")))
     }
     fn f32(&mut self) -> Result<f32, DecodeError> {
-        Ok(f32::from_le_bytes(
-            self.take(4)?.try_into().expect("4 bytes"),
-        ))
+        Ok(f32::from_le_bytes(self.take(4)?.try_into().expect("4 bytes")))
     }
     fn str(&mut self) -> Result<String, DecodeError> {
         let n = self.u32()? as usize;
@@ -91,17 +87,11 @@ impl Command {
             Command::OpenDevice { driver, device } => {
                 w.str(driver).str(device);
             }
-            Command::PlayTestTone {
-                frequency_hz,
-                duration_ms,
-            } => {
+            Command::PlayTestTone { frequency_hz, duration_ms } => {
                 w.f32(*frequency_hz).u32(*duration_ms);
             }
         }
-        Frame {
-            tag: self.tag(),
-            payload: w.0,
-        }
+        Frame { tag: self.tag(), payload: w.0 }
     }
 
     pub fn decode(frame: &Frame) -> Result<Command, DecodeError> {
@@ -109,14 +99,8 @@ impl Command {
         let c = match frame.tag {
             1 => Command::Ping,
             2 => Command::ListDevices,
-            3 => Command::OpenDevice {
-                driver: r.str()?,
-                device: r.str()?,
-            },
-            4 => Command::PlayTestTone {
-                frequency_hz: r.f32()?,
-                duration_ms: r.u32()?,
-            },
+            3 => Command::OpenDevice { driver: r.str()?, device: r.str()? },
+            4 => Command::PlayTestTone { frequency_hz: r.f32()?, duration_ms: r.u32()? },
             5 => Command::Stop,
             t => return Err(DecodeError::UnknownTag(t)),
         };
@@ -138,26 +122,15 @@ impl Event {
                     w.str(&d.driver).str(&d.name);
                 }
             }
-            Event::DeviceOpened {
-                driver,
-                device,
-                sample_rate,
-                buffer_size,
-            } => {
-                w.str(driver)
-                    .str(device)
-                    .u32(*sample_rate)
-                    .u32(*buffer_size);
+            Event::DeviceOpened { driver, device, sample_rate, buffer_size } => {
+                w.str(driver).str(device).u32(*sample_rate).u32(*buffer_size);
             }
             Event::TestToneStarted | Event::Stopped => {}
             Event::Error { code, message } => {
                 w.u32(*code).str(message);
             }
         }
-        Frame {
-            tag: self.tag(),
-            payload: w.0,
-        }
+        Frame { tag: self.tag(), payload: w.0 }
     }
 
     pub fn decode(frame: &Frame) -> Result<Event, DecodeError> {
@@ -172,25 +145,16 @@ impl Event {
                 }
                 let mut devices = Vec::with_capacity(n as usize);
                 for _ in 0..n {
-                    devices.push(DeviceInfo {
-                        driver: r.str()?,
-                        name: r.str()?,
-                    });
+                    devices.push(DeviceInfo { driver: r.str()?, name: r.str()? });
                 }
                 Event::DeviceList { devices }
             }
-            3 => Event::DeviceOpened {
-                driver: r.str()?,
-                device: r.str()?,
-                sample_rate: r.u32()?,
-                buffer_size: r.u32()?,
-            },
+            3 => {
+                Event::DeviceOpened { driver: r.str()?, device: r.str()?, sample_rate: r.u32()?, buffer_size: r.u32()? }
+            }
             4 => Event::TestToneStarted,
             5 => Event::Stopped,
-            6 => Event::Error {
-                code: r.u32()?,
-                message: r.str()?,
-            },
+            6 => Event::Error { code: r.u32()?, message: r.str()? },
             t => return Err(DecodeError::UnknownTag(t)),
         };
         r.end()?;
@@ -214,52 +178,27 @@ mod tests {
         vec![
             Command::Ping,
             Command::ListDevices,
-            Command::OpenDevice {
-                driver: "ASIO".into(),
-                device: "Focusrite USB ASIO".into(),
-            },
-            Command::OpenDevice {
-                driver: String::new(),
-                device: String::new(),
-            },
-            Command::PlayTestTone {
-                frequency_hz: 440.0,
-                duration_ms: 1500,
-            },
+            Command::OpenDevice { driver: "ASIO".into(), device: "Focusrite USB ASIO".into() },
+            Command::OpenDevice { driver: String::new(), device: String::new() },
+            Command::PlayTestTone { frequency_hz: 440.0, duration_ms: 1500 },
             Command::Stop,
         ]
     }
 
     fn all_events() -> Vec<Event> {
         vec![
-            Event::Pong {
-                protocol: crate::PROTOCOL_VERSION,
-            },
+            Event::Pong { protocol: crate::PROTOCOL_VERSION },
             Event::DeviceList { devices: vec![] },
             Event::DeviceList {
                 devices: vec![
-                    DeviceInfo {
-                        driver: "Windows Audio".into(),
-                        name: "Högtalare (Realtek)".into(),
-                    },
-                    DeviceInfo {
-                        driver: "ASIO".into(),
-                        name: "ASIO4ALL v2".into(),
-                    },
+                    DeviceInfo { driver: "Windows Audio".into(), name: "Högtalare (Realtek)".into() },
+                    DeviceInfo { driver: "ASIO".into(), name: "ASIO4ALL v2".into() },
                 ],
             },
-            Event::DeviceOpened {
-                driver: "ASIO".into(),
-                device: "RME".into(),
-                sample_rate: 48000,
-                buffer_size: 128,
-            },
+            Event::DeviceOpened { driver: "ASIO".into(), device: "RME".into(), sample_rate: 48000, buffer_size: 128 },
             Event::TestToneStarted,
             Event::Stopped,
-            Event::Error {
-                code: 2,
-                message: "Device not found".into(),
-            },
+            Event::Error { code: 2, message: "Device not found".into() },
         ]
     }
 
@@ -279,50 +218,26 @@ mod tests {
 
     #[test]
     fn exact_bytes() {
-        let f = Command::PlayTestTone {
-            frequency_hz: 440.0,
-            duration_ms: 1000,
-        }
-        .encode();
+        let f = Command::PlayTestTone { frequency_hz: 440.0, duration_ms: 1000 }.encode();
         assert_eq!(f.tag, 4);
         assert_eq!(f.payload, [0x00, 0x00, 0xDC, 0x43, 0xE8, 0x03, 0x00, 0x00]);
-        let f = Command::OpenDevice {
-            driver: "ASIO".into(),
-            device: "RMEé".into(),
-        }
-        .encode();
+        let f = Command::OpenDevice { driver: "ASIO".into(), device: "RMEé".into() }.encode();
         assert_eq!(f.payload, GOLDEN_OPEN_DEVICE);
     }
 
     #[test]
     fn rejects_damaged_payloads() {
-        let mut f = Command::OpenDevice {
-            driver: "ASIO".into(),
-            device: "X".into(),
-        }
-        .encode();
+        let mut f = Command::OpenDevice { driver: "ASIO".into(), device: "X".into() }.encode();
         f.payload.pop();
         assert_eq!(Command::decode(&f), Err(DecodeError::Truncated));
         let mut f = Command::Ping.encode();
         f.payload.push(0);
         assert_eq!(Command::decode(&f), Err(DecodeError::TrailingBytes));
-        assert_eq!(
-            Command::decode(&Frame {
-                tag: 99,
-                payload: vec![]
-            }),
-            Err(DecodeError::UnknownTag(99))
-        );
-        let bad_utf8 = Frame {
-            tag: 3,
-            payload: vec![1, 0, 0, 0, 0xFF, 0, 0, 0, 0],
-        };
+        assert_eq!(Command::decode(&Frame { tag: 99, payload: vec![] }), Err(DecodeError::UnknownTag(99)));
+        let bad_utf8 = Frame { tag: 3, payload: vec![1, 0, 0, 0, 0xFF, 0, 0, 0, 0] };
         assert_eq!(Command::decode(&bad_utf8), Err(DecodeError::BadUtf8));
         // A device count far larger than the payload must not allocate.
-        let huge = Frame {
-            tag: 2,
-            payload: vec![0xFF, 0xFF, 0xFF, 0xFF],
-        };
+        let huge = Frame { tag: 2, payload: vec![0xFF, 0xFF, 0xFF, 0xFF] };
         assert_eq!(Event::decode(&huge), Err(DecodeError::Truncated));
     }
 }

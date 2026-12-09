@@ -132,10 +132,7 @@ pub fn stem_for(position: i32, head: Head) -> Option<Stem> {
     }
     let up = position < 0;
     let reach_middle = position.abs();
-    Some(Stem {
-        up,
-        length: reach_middle.max(7),
-    })
+    Some(Stem { up, length: reach_middle.max(7) })
 }
 
 /// Ledger line positions for a note at `position`.
@@ -170,15 +167,9 @@ pub fn key_signature(fifths: i8, clef: Clef) -> Vec<(Accidental, i32)> {
     let shift = (diff + 3).rem_euclid(7) - 3;
     let n = fifths.unsigned_abs().min(7) as usize;
     if fifths > 0 {
-        SHARPS[..n]
-            .iter()
-            .map(|p| (Accidental::Sharp, p + shift))
-            .collect()
+        SHARPS[..n].iter().map(|p| (Accidental::Sharp, p + shift)).collect()
     } else {
-        FLATS[..n]
-            .iter()
-            .map(|p| (Accidental::Flat, p + shift))
-            .collect()
+        FLATS[..n].iter().map(|p| (Accidental::Flat, p + shift)).collect()
     }
 }
 
@@ -186,20 +177,14 @@ fn note_view(n: &Note, clef: Clef, midi: i32, alteration: i8) -> NoteView {
     let position = clef.position(n.spelling);
     let (head, dots, flags) = duration_glyph(n.len);
     let accidental = match (n.spelling.accidental, n.courtesy) {
-        (Some(a), _) => Some(ShownAccidental {
-            accidental: a,
-            courtesy: false,
-        }),
-        (None, true) => Accidental::from_alteration(alteration).map(|a| ShownAccidental {
-            accidental: a,
-            courtesy: true,
-        }),
+        (Some(a), _) => Some(ShownAccidental { accidental: a, courtesy: false }),
+        (None, true) => {
+            Accidental::from_alteration(alteration).map(|a| ShownAccidental { accidental: a, courtesy: true })
+        }
         (None, false) => None,
     };
-    let shown = Accidental::from_alteration(alteration)
-        .filter(|a| *a != Accidental::Natural)
-        .map(|a| a.symbol())
-        .unwrap_or("");
+    let shown =
+        Accidental::from_alteration(alteration).filter(|a| *a != Accidental::Natural).map(|a| a.symbol()).unwrap_or("");
     NoteView {
         id: n.id,
         name: format!("{}{}{}", n.spelling.step.letter(), shown, n.spelling.octave),
@@ -236,12 +221,7 @@ fn staff_view(project: &Project, track: u64, staff: &Staff) -> StaffView {
     if clefs.first().map(|(t, _)| *t) != Some(0) {
         clefs.insert(0, (0, Clef::TREBLE));
     }
-    StaffView {
-        id: staff.id,
-        track,
-        clefs,
-        notes,
-    }
+    StaffView { id: staff.id, track, clefs, notes }
 }
 
 /// Lays out the whole project. `min_measures` pads an empty or short score so there is room to write.
@@ -257,14 +237,8 @@ pub fn layout(project: &Project, min_measures: usize) -> View {
     let mut last_key = None;
     for (i, w) in starts.windows(2).enumerate() {
         let (start, next) = (w[0], w[1]);
-        let meter = project
-            .meter_map
-            .iter()
-            .filter(|m| m.measure as usize <= i)
-            .max_by_key(|m| m.measure);
-        let meter = meter
-            .map(|m| (m.numerator, m.denominator))
-            .unwrap_or((4, 4));
+        let meter = project.meter_map.iter().filter(|m| m.measure as usize <= i).max_by_key(|m| m.measure);
+        let meter = meter.map(|m| (m.numerator, m.denominator)).unwrap_or((4, 4));
         let key = project.key_at(start).fifths;
         measures.push(MeasureView {
             index: i,
@@ -282,12 +256,7 @@ pub fn layout(project: &Project, min_measures: usize) -> View {
         .flat_map(|t| t.staves.iter().map(move |s| (t.id, s)))
         .map(|(t, s)| staff_view(project, t, s))
         .collect();
-    View {
-        title: project.title.clone(),
-        end_tick,
-        measures,
-        staves,
-    }
+    View { title: project.title.clone(), end_tick, measures, staves }
 }
 
 // JSON for the UI.
@@ -302,11 +271,7 @@ fn clef_json(c: Clef) -> Value {
         ClefSign::F => "F",
         ClefSign::C => "C",
     };
-    obj(vec![
-        ("sign", string(sign)),
-        ("line", int(c.line as i64)),
-        ("octave", int(c.octave_shift as i64)),
-    ])
+    obj(vec![("sign", string(sign)), ("line", int(c.line as i64)), ("octave", int(c.octave_shift as i64))])
 }
 
 impl View {
@@ -370,20 +335,10 @@ impl View {
                             f.push(("flags", int(n.flags as i64)));
                         }
                         if let Some(st) = n.stem {
-                            f.push((
-                                "stem",
-                                int(if st.up {
-                                    st.length as i64
-                                } else {
-                                    -(st.length as i64)
-                                }),
-                            ));
+                            f.push(("stem", int(if st.up { st.length as i64 } else { -(st.length as i64) })));
                         }
                         if !n.ledgers.is_empty() {
-                            f.push((
-                                "ledgers",
-                                Value::Array(n.ledgers.iter().map(|p| int(*p as i64)).collect()),
-                            ));
+                            f.push(("ledgers", Value::Array(n.ledgers.iter().map(|p| int(*p as i64)).collect())));
                         }
                         if n.tie {
                             f.push(("tie", Value::Bool(true)));
@@ -400,10 +355,7 @@ impl View {
                     (
                         "clefs",
                         Value::Array(
-                            s.clefs
-                                .iter()
-                                .map(|(t, c)| obj(vec![("t", int(*t)), ("clef", clef_json(*c))]))
-                                .collect(),
+                            s.clefs.iter().map(|(t, c)| obj(vec![("t", int(*t)), ("clef", clef_json(*c))])).collect(),
                         ),
                     ),
                     ("keysig", Value::Array(keysig)),

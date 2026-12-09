@@ -12,10 +12,7 @@ pub struct AppInfo {
 }
 
 pub fn app_info_value() -> AppInfo {
-    AppInfo {
-        version: env!("CARGO_PKG_VERSION"),
-        protocol: ipc::PROTOCOL_VERSION,
-    }
+    AppInfo { version: env!("CARGO_PKG_VERSION"), protocol: ipc::PROTOCOL_VERSION }
 }
 
 #[tauri::command]
@@ -25,10 +22,9 @@ fn app_info() -> AppInfo {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(engine::EngineHandle::new())
-        .manage(score::ScoreHandle::new(
-            score_model::examples::canvas_sketch(),
-        ))
+        .manage(score::ScoreHandle::new(score_model::examples::canvas_sketch()))
         .setup(|app| {
             // Start the audio engine in the background so the window opens at once.
             let handle = app.state::<engine::EngineHandle>().inner().clone();
@@ -46,7 +42,17 @@ pub fn run() {
             engine::engine_open_device,
             engine::engine_test_tone,
             score::score_view,
+            score::score_execute,
+            score::score_text,
+            score::score_undo,
+            score::score_redo,
+            score::score_step_start,
+            score::score_step_key,
+            score::score_step_stop,
+            score::score_inspect,
             score::score_open_example,
+            score::score_save,
+            score::score_open,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NiSH GridScore");

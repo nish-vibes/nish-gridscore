@@ -64,13 +64,8 @@ pub fn save(project: &Project, snapshots: &[Snapshot]) -> String {
 }
 
 pub fn load(text: &str) -> Result<Document, LoadError> {
-    let root = parse(text).map_err(|e| LoadError {
-        path: String::new(),
-        message: e.to_string(),
-    })?;
-    let r = Reader {
-        path: String::new(),
-    };
+    let root = parse(text).map_err(|e| LoadError { path: String::new(), message: e.to_string() })?;
+    let r = Reader { path: String::new() };
     if r.field(&root, "format")?.as_str() != Some("nishgrid") {
         return Err(r.error("not a NiSH GridScore project file"));
     }
@@ -117,11 +112,7 @@ fn clef_to_json(c: Clef) -> Value {
         ClefSign::F => "F",
         ClefSign::C => "C",
     };
-    obj(vec![
-        ("sign", string(sign)),
-        ("line", int(c.line as i64)),
-        ("octave", int(c.octave_shift as i64)),
-    ])
+    obj(vec![("sign", string(sign)), ("line", int(c.line as i64)), ("octave", int(c.octave_shift as i64))])
 }
 
 fn note_to_json(n: &Note) -> Value {
@@ -145,10 +136,7 @@ fn note_to_json(n: &Note) -> Value {
         f.push(("tuplet", int(t as i64)));
     }
     if !n.articulations.is_empty() {
-        f.push((
-            "art",
-            Value::Array(n.articulations.iter().map(|a| string(a.code())).collect()),
-        ));
+        f.push(("art", Value::Array(n.articulations.iter().map(|a| string(a.code())).collect())));
     }
     if let Some(p) = n.played {
         f.push(("played", Value::Array(vec![int(p.start), int(p.len)])));
@@ -172,12 +160,7 @@ fn project_to_json(p: &Project) -> Value {
                             Value::Array(
                                 s.clefs
                                     .iter()
-                                    .map(|c| {
-                                        obj(vec![
-                                            ("tick", int(c.tick)),
-                                            ("clef", clef_to_json(c.clef)),
-                                        ])
-                                    })
+                                    .map(|c| obj(vec![("tick", int(c.tick)), ("clef", clef_to_json(c.clef))]))
                                     .collect(),
                             ),
                         ),
@@ -196,10 +179,7 @@ fn project_to_json(p: &Project) -> Value {
                                     .collect(),
                             ),
                         ),
-                        (
-                            "notes",
-                            Value::Array(s.notes.iter().map(note_to_json).collect()),
-                        ),
+                        ("notes", Value::Array(s.notes.iter().map(note_to_json).collect())),
                     ])
                 })
                 .collect();
@@ -218,12 +198,7 @@ fn project_to_json(p: &Project) -> Value {
         ("nextId", int(p.next_id as i64)),
         (
             "tempo",
-            Value::Array(
-                p.tempo_map
-                    .iter()
-                    .map(|t| obj(vec![("tick", int(t.tick)), ("bpm", num(t.bpm))]))
-                    .collect(),
-            ),
+            Value::Array(p.tempo_map.iter().map(|t| obj(vec![("tick", int(t.tick)), ("bpm", num(t.bpm))])).collect()),
         ),
         (
             "meter",
@@ -233,10 +208,7 @@ fn project_to_json(p: &Project) -> Value {
                     .map(|m| {
                         obj(vec![
                             ("measure", int(m.measure as i64)),
-                            (
-                                "time",
-                                string(&format!("{}/{}", m.numerator, m.denominator)),
-                            ),
+                            ("time", string(&format!("{}/{}", m.numerator, m.denominator))),
                         ])
                     })
                     .collect(),
@@ -247,12 +219,7 @@ fn project_to_json(p: &Project) -> Value {
             Value::Array(
                 p.key_map
                     .iter()
-                    .map(|k| {
-                        obj(vec![
-                            ("measure", int(k.measure as i64)),
-                            ("fifths", int(k.key.fifths as i64)),
-                        ])
-                    })
+                    .map(|k| obj(vec![("measure", int(k.measure as i64)), ("fifths", int(k.key.fifths as i64))]))
                     .collect(),
             ),
         ),
@@ -261,13 +228,7 @@ fn project_to_json(p: &Project) -> Value {
             Value::Array(
                 p.markers
                     .iter()
-                    .map(|m| {
-                        obj(vec![
-                            ("id", int(m.id as i64)),
-                            ("tick", int(m.tick)),
-                            ("name", string(&m.name)),
-                        ])
-                    })
+                    .map(|m| obj(vec![("id", int(m.id as i64)), ("tick", int(m.tick)), ("name", string(&m.name))]))
                     .collect(),
             ),
         ),
@@ -283,43 +244,25 @@ struct Reader {
 
 impl Reader {
     fn at(&self, key: &str) -> Reader {
-        Reader {
-            path: if self.path.is_empty() {
-                key.to_string()
-            } else {
-                format!("{}.{key}", self.path)
-            },
-        }
+        Reader { path: if self.path.is_empty() { key.to_string() } else { format!("{}.{key}", self.path) } }
     }
     fn index(&self, i: usize) -> Reader {
-        Reader {
-            path: format!("{}[{i}]", self.path),
-        }
+        Reader { path: format!("{}[{i}]", self.path) }
     }
     fn error(&self, message: &str) -> LoadError {
-        LoadError {
-            path: self.path.clone(),
-            message: message.to_string(),
-        }
+        LoadError { path: self.path.clone(), message: message.to_string() }
     }
     fn field<'v>(&self, v: &'v Value, key: &str) -> Result<&'v Value, LoadError> {
         v.get(key).ok_or_else(|| self.at(key).error("missing"))
     }
     fn int(&self, v: &Value, key: &str) -> Result<i64, LoadError> {
-        self.field(v, key)?
-            .as_i64()
-            .ok_or_else(|| self.at(key).error("expected a whole number"))
+        self.field(v, key)?.as_i64().ok_or_else(|| self.at(key).error("expected a whole number"))
     }
     fn int_in<T: TryFrom<i64>>(&self, v: &Value, key: &str) -> Result<T, LoadError> {
         let n = self.int(v, key)?;
         T::try_from(n).map_err(|_| self.at(key).error(&format!("{n} is out of range")))
     }
-    fn opt_int_in<T: TryFrom<i64>>(
-        &self,
-        v: &Value,
-        key: &str,
-        default: T,
-    ) -> Result<T, LoadError> {
+    fn opt_int_in<T: TryFrom<i64>>(&self, v: &Value, key: &str, default: T) -> Result<T, LoadError> {
         if v.get(key).is_some() {
             self.int_in(v, key)
         } else {
@@ -327,16 +270,12 @@ impl Reader {
         }
     }
     fn str<'v>(&self, v: &'v Value, key: &str) -> Result<&'v str, LoadError> {
-        self.field(v, key)?
-            .as_str()
-            .ok_or_else(|| self.at(key).error("expected text"))
+        self.field(v, key)?.as_str().ok_or_else(|| self.at(key).error("expected text"))
     }
     fn opt_bool(&self, v: &Value, key: &str) -> Result<bool, LoadError> {
         match v.get(key) {
             None => Ok(false),
-            Some(b) => b
-                .as_bool()
-                .ok_or_else(|| self.at(key).error("expected true or false")),
+            Some(b) => b.as_bool().ok_or_else(|| self.at(key).error("expected true or false")),
         }
     }
     fn array<'v>(&self, v: &'v Value) -> Result<&'v [Value], LoadError> {
@@ -357,11 +296,7 @@ pub fn parse_spelling(s: &str) -> Option<Spelling> {
     let rest = chars.as_str();
     let split = rest.find(|c: char| c.is_ascii_digit() || c == '-')?;
     let (acc, oct) = rest.split_at(split);
-    let accidental = if acc.is_empty() {
-        None
-    } else {
-        Some(Accidental::from_code(acc)?)
-    };
+    let accidental = if acc.is_empty() { None } else { Some(Accidental::from_code(acc)?) };
     let octave: i8 = oct.parse().ok()?;
     Some(Spelling::new(step, octave, accidental))
 }
@@ -381,29 +316,19 @@ fn clef_from_json(v: &Value, r: &Reader) -> Result<Clef, LoadError> {
         "G" => ClefSign::G,
         "F" => ClefSign::F,
         "C" => ClefSign::C,
-        other => {
-            return Err(r
-                .at("sign")
-                .error(&format!("unknown clef sign \"{other}\"")))
-        }
+        other => return Err(r.at("sign").error(&format!("unknown clef sign \"{other}\""))),
     };
     let line: i8 = r.int_in(v, "line")?;
     if !(1..=5).contains(&line) {
         return Err(r.at("line").error("clef line must be 1 to 5"));
     }
-    Ok(Clef {
-        sign,
-        line,
-        octave_shift: r.opt_int_in(v, "octave", 0)?,
-    })
+    Ok(Clef { sign, line, octave_shift: r.opt_int_in(v, "octave", 0)? })
 }
 
 fn note_from_json(v: &Value, r: &Reader) -> Result<Note, LoadError> {
     let pitch = r.str(v, "pitch")?;
-    let spelling = parse_spelling(pitch).ok_or_else(|| {
-        r.at("pitch")
-            .error(&format!("cannot read pitch \"{pitch}\""))
-    })?;
+    let spelling =
+        parse_spelling(pitch).ok_or_else(|| r.at("pitch").error(&format!("cannot read pitch \"{pitch}\"")))?;
     let len = r.int(v, "len")?;
     if len <= 0 {
         return Err(r.at("len").error("must be more than 0"));
@@ -419,13 +344,11 @@ fn note_from_json(v: &Value, r: &Reader) -> Result<Note, LoadError> {
     let mut articulations = Vec::new();
     let ra = r.at("art");
     for (i, a) in r.list(v, "art")?.iter().enumerate() {
-        let code = a
-            .as_str()
-            .ok_or_else(|| ra.index(i).error("expected text"))?;
-        articulations.push(Articulation::from_code(code).ok_or_else(|| {
-            ra.index(i)
-                .error(&format!("unknown articulation \"{code}\""))
-        })?);
+        let code = a.as_str().ok_or_else(|| ra.index(i).error("expected text"))?;
+        articulations.push(
+            Articulation::from_code(code)
+                .ok_or_else(|| ra.index(i).error(&format!("unknown articulation \"{code}\"")))?,
+        );
     }
     let played = match v.get("played") {
         None => None,
@@ -434,12 +357,8 @@ fn note_from_json(v: &Value, r: &Reader) -> Result<Note, LoadError> {
             let a = rp.array(p)?;
             match a {
                 [s, l] => Some(PlayedOffset {
-                    start: s
-                        .as_i64()
-                        .ok_or_else(|| rp.error("expected whole numbers"))?,
-                    len: l
-                        .as_i64()
-                        .ok_or_else(|| rp.error("expected whole numbers"))?,
+                    start: s.as_i64().ok_or_else(|| rp.error("expected whole numbers"))?,
+                    len: l.as_i64().ok_or_else(|| rp.error("expected whole numbers"))?,
                 }),
                 _ => return Err(rp.error("expected [start offset, length offset]")),
             }
@@ -454,11 +373,7 @@ fn note_from_json(v: &Value, r: &Reader) -> Result<Note, LoadError> {
         velocity,
         voice: r.opt_int_in(v, "voice", 1)?,
         tie_forward: r.opt_bool(v, "tie")?,
-        tuplet: if v.get("tuplet").is_some() {
-            Some(r.int_in(v, "tuplet")?)
-        } else {
-            None
-        },
+        tuplet: if v.get("tuplet").is_some() { Some(r.int_in(v, "tuplet")?) } else { None },
         articulations,
         played,
     })
@@ -483,10 +398,7 @@ fn project_from_json(v: &Value, r: &Reader) -> Result<Project, LoadError> {
             .as_f64()
             .filter(|b| b.is_finite() && *b > 0.0)
             .ok_or_else(|| ri.at("bpm").error("must be above 0"))?;
-        tempo_map.push(TempoPoint {
-            tick: ri.int(t, "tick")?,
-            bpm,
-        });
+        tempo_map.push(TempoPoint { tick: ri.int(t, "tick")?, bpm });
     }
 
     let mut meter_map = Vec::new();
@@ -494,20 +406,11 @@ fn project_from_json(v: &Value, r: &Reader) -> Result<Project, LoadError> {
     for (i, m) in r.list(v, "meter")?.iter().enumerate() {
         let ri = rm.index(i);
         let time = ri.str(m, "time")?;
-        let parsed = time
-            .split_once('/')
-            .and_then(|(n, d)| Some((n.parse::<u8>().ok()?, d.parse::<u8>().ok()?)));
+        let parsed = time.split_once('/').and_then(|(n, d)| Some((n.parse::<u8>().ok()?, d.parse::<u8>().ok()?)));
         let (numerator, denominator) = parsed
             .filter(|(n, d)| *n > 0 && matches!(d, 1 | 2 | 4 | 8 | 16 | 32))
-            .ok_or_else(|| {
-                ri.at("time")
-                    .error(&format!("cannot read time signature \"{time}\""))
-            })?;
-        meter_map.push(MeterChange {
-            measure: ri.int_in(m, "measure")?,
-            numerator,
-            denominator,
-        });
+            .ok_or_else(|| ri.at("time").error(&format!("cannot read time signature \"{time}\"")))?;
+        meter_map.push(MeterChange { measure: ri.int_in(m, "measure")?, numerator, denominator });
     }
 
     let mut key_map = Vec::new();
@@ -518,10 +421,7 @@ fn project_from_json(v: &Value, r: &Reader) -> Result<Project, LoadError> {
         if !(-7..=7).contains(&fifths) {
             return Err(ri.at("fifths").error("must be -7 to 7"));
         }
-        key_map.push(KeyChange {
-            measure: ri.int_in(k, "measure")?,
-            key: KeySig::new(fifths),
-        });
+        key_map.push(KeyChange { measure: ri.int_in(k, "measure")?, key: KeySig::new(fifths) });
     }
 
     let mut markers = Vec::new();
@@ -559,11 +459,7 @@ fn project_from_json(v: &Value, r: &Reader) -> Result<Project, LoadError> {
                 let code = roi.str(o, "kind")?;
                 let kind = Ottava::from_code(code)
                     .ok_or_else(|| roi.at("kind").error(&format!("unknown ottava \"{code}\"")))?;
-                ottavas.push(OttavaSpan {
-                    kind,
-                    start: roi.int(o, "start")?,
-                    end: roi.int(o, "end")?,
-                });
+                ottavas.push(OttavaSpan { kind, start: roi.int(o, "start")?, end: roi.int(o, "end")? });
             }
             let mut notes = Vec::new();
             let rn = rsi.at("notes");
@@ -573,12 +469,7 @@ fn project_from_json(v: &Value, r: &Reader) -> Result<Project, LoadError> {
                 claim(note.id, &rni.at("id"))?;
                 notes.push(note);
             }
-            let mut staff = Staff {
-                id: claim(rsi.int_in(s, "id")?, &rsi.at("id"))?,
-                clefs,
-                ottavas,
-                notes,
-            };
+            let mut staff = Staff { id: claim(rsi.int_in(s, "id")?, &rsi.at("id"))?, clefs, ottavas, notes };
             staff.sort_notes();
             staves.push(staff);
         }

@@ -38,34 +38,17 @@ pub struct DeviceInfo {
 /// Messages from the engine to the app.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
-    Pong {
-        protocol: u32,
-    },
-    DeviceList {
-        devices: Vec<DeviceInfo>,
-    },
-    DeviceOpened {
-        driver: String,
-        device: String,
-        sample_rate: u32,
-        buffer_size: u32,
-    },
+    Pong { protocol: u32 },
+    DeviceList { devices: Vec<DeviceInfo> },
+    DeviceOpened { driver: String, device: String, sample_rate: u32, buffer_size: u32 },
     TestToneStarted,
     Stopped,
-    Error {
-        code: u32,
-        message: String,
-    },
+    Error { code: u32, message: String },
 }
 
 impl Command {
-    pub const TAGS: [(&'static str, u8); 5] = [
-        ("Ping", 1),
-        ("ListDevices", 2),
-        ("OpenDevice", 3),
-        ("PlayTestTone", 4),
-        ("Stop", 5),
-    ];
+    pub const TAGS: [(&'static str, u8); 5] =
+        [("Ping", 1), ("ListDevices", 2), ("OpenDevice", 3), ("PlayTestTone", 4), ("Stop", 5)];
 
     pub fn tag(&self) -> u8 {
         match self {
@@ -79,14 +62,8 @@ impl Command {
 }
 
 impl Event {
-    pub const TAGS: [(&'static str, u8); 6] = [
-        ("Pong", 1),
-        ("DeviceList", 2),
-        ("DeviceOpened", 3),
-        ("TestToneStarted", 4),
-        ("Stopped", 5),
-        ("Error", 6),
-    ];
+    pub const TAGS: [(&'static str, u8); 6] =
+        [("Pong", 1), ("DeviceList", 2), ("DeviceOpened", 3), ("TestToneStarted", 4), ("Stopped", 5), ("Error", 6)];
 
     pub fn tag(&self) -> u8 {
         match self {
@@ -159,10 +136,7 @@ mod tests {
 
     #[test]
     fn frame_round_trip() {
-        let frame = Frame {
-            tag: 4,
-            payload: vec![1, 2, 3, 250],
-        };
+        let frame = Frame { tag: 4, payload: vec![1, 2, 3, 250] };
         let mut buf = Vec::new();
         write_frame(&mut buf, &frame).unwrap();
         assert_eq!(buf.len(), 4 + 1 + 4);
@@ -171,10 +145,7 @@ mod tests {
 
     #[test]
     fn empty_payload_round_trip() {
-        let frame = Frame {
-            tag: 1,
-            payload: vec![],
-        };
+        let frame = Frame { tag: 1, payload: vec![] };
         let mut buf = Vec::new();
         write_frame(&mut buf, &frame).unwrap();
         assert_eq!(read_frame(&mut Cursor::new(buf)).unwrap(), frame);
@@ -182,14 +153,8 @@ mod tests {
 
     #[test]
     fn two_frames_in_a_row() {
-        let a = Frame {
-            tag: 1,
-            payload: vec![],
-        };
-        let b = Frame {
-            tag: 5,
-            payload: vec![9; 100],
-        };
+        let a = Frame { tag: 1, payload: vec![] };
+        let b = Frame { tag: 5, payload: vec![9; 100] };
         let mut buf = Vec::new();
         write_frame(&mut buf, &a).unwrap();
         write_frame(&mut buf, &b).unwrap();
@@ -202,33 +167,21 @@ mod tests {
     #[test]
     fn rejects_bad_lengths() {
         let zero = 0u32.to_le_bytes().to_vec();
-        assert!(matches!(
-            read_frame(&mut Cursor::new(zero)),
-            Err(FrameError::BadLength(0))
-        ));
+        assert!(matches!(read_frame(&mut Cursor::new(zero)), Err(FrameError::BadLength(0))));
         let huge = (MAX_FRAME_BYTES + 1).to_le_bytes().to_vec();
-        assert!(matches!(
-            read_frame(&mut Cursor::new(huge)),
-            Err(FrameError::BadLength(_))
-        ));
+        assert!(matches!(read_frame(&mut Cursor::new(huge)), Err(FrameError::BadLength(_))));
     }
 
     #[test]
     fn truncated_body_is_an_error_not_closed() {
         let mut buf = 10u32.to_le_bytes().to_vec();
         buf.extend([1, 2, 3]);
-        assert!(matches!(
-            read_frame(&mut Cursor::new(buf)),
-            Err(FrameError::Io(_))
-        ));
+        assert!(matches!(read_frame(&mut Cursor::new(buf)), Err(FrameError::Io(_))));
     }
 
     #[test]
     fn write_refuses_oversized_payload() {
-        let frame = Frame {
-            tag: 1,
-            payload: vec![0; MAX_FRAME_BYTES as usize],
-        };
+        let frame = Frame { tag: 1, payload: vec![0; MAX_FRAME_BYTES as usize] };
         assert!(write_frame(&mut Vec::new(), &frame).is_err());
     }
 
@@ -237,36 +190,20 @@ mod tests {
         let cmds = [
             Command::Ping,
             Command::ListDevices,
-            Command::OpenDevice {
-                driver: String::new(),
-                device: String::new(),
-            },
-            Command::PlayTestTone {
-                frequency_hz: 440.0,
-                duration_ms: 1000,
-            },
+            Command::OpenDevice { driver: String::new(), device: String::new() },
+            Command::PlayTestTone { frequency_hz: 440.0, duration_ms: 1000 },
             Command::Stop,
         ];
         for (c, (_, tag)) in cmds.iter().zip(Command::TAGS) {
             assert_eq!(c.tag(), tag);
         }
         let events = [
-            Event::Pong {
-                protocol: PROTOCOL_VERSION,
-            },
+            Event::Pong { protocol: PROTOCOL_VERSION },
             Event::DeviceList { devices: vec![] },
-            Event::DeviceOpened {
-                driver: String::new(),
-                device: String::new(),
-                sample_rate: 0,
-                buffer_size: 0,
-            },
+            Event::DeviceOpened { driver: String::new(), device: String::new(), sample_rate: 0, buffer_size: 0 },
             Event::TestToneStarted,
             Event::Stopped,
-            Event::Error {
-                code: 0,
-                message: String::new(),
-            },
+            Event::Error { code: 0, message: String::new() },
         ];
         for (e, (_, tag)) in events.iter().zip(Event::TAGS) {
             assert_eq!(e.tag(), tag);
@@ -276,26 +213,14 @@ mod tests {
     #[test]
     fn tags_match_schema() {
         let schema = include_str!("../schema/engine.fbs");
-        let line = |prefix: &str| {
-            schema
-                .lines()
-                .find(|l| l.starts_with(prefix))
-                .unwrap()
-                .to_string()
-        };
+        let line = |prefix: &str| schema.lines().find(|l| l.starts_with(prefix)).unwrap().to_string();
         let cmd_line = line("enum CommandTag");
         for (name, tag) in Command::TAGS {
-            assert!(
-                cmd_line.contains(&format!("{name} = {tag}")),
-                "{name} missing in schema"
-            );
+            assert!(cmd_line.contains(&format!("{name} = {tag}")), "{name} missing in schema");
         }
         let ev_line = line("enum EventTag");
         for (name, tag) in Event::TAGS {
-            assert!(
-                ev_line.contains(&format!("{name} = {tag}")),
-                "{name} missing in schema"
-            );
+            assert!(ev_line.contains(&format!("{name} = {tag}")), "{name} missing in schema");
         }
     }
 }

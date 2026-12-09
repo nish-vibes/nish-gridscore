@@ -104,10 +104,7 @@ fn write_number(out: &mut String, n: f64) {
 
 /// Short arrays of plain values stay on one line, to keep files compact and diffs readable.
 fn is_inline(items: &[Value]) -> bool {
-    items.len() <= 8
-        && items
-            .iter()
-            .all(|v| matches!(v, Value::Null | Value::Bool(_) | Value::Number(_)))
+    items.len() <= 8 && items.iter().all(|v| matches!(v, Value::Null | Value::Bool(_) | Value::Number(_)))
 }
 
 fn write_value(out: &mut String, v: &Value, indent: usize) {
@@ -155,11 +152,7 @@ fn write_value(out: &mut String, v: &Value, indent: usize) {
 }
 
 pub fn parse(text: &str) -> Result<Value, ParseError> {
-    let mut p = Parser {
-        s: text.as_bytes(),
-        i: 0,
-        depth: 0,
-    };
+    let mut p = Parser { s: text.as_bytes(), i: 0, depth: 0 };
     p.skip_ws();
     // A UTF-8 byte order mark is allowed at the very start (Windows editors add one).
     if p.s[p.i..].starts_with(&[0xEF, 0xBB, 0xBF]) {
@@ -184,10 +177,7 @@ const MAX_DEPTH: usize = 128;
 
 impl Parser<'_> {
     fn err(&self, message: &str) -> ParseError {
-        ParseError {
-            offset: self.i,
-            message: message.into(),
-        }
+        ParseError { offset: self.i, message: message.into() }
     }
     fn skip_ws(&mut self) {
         while self.i < self.s.len() && matches!(self.s[self.i], b' ' | b'\t' | b'\n' | b'\r') {
@@ -215,10 +205,7 @@ impl Parser<'_> {
             Some(_) => Err(self.err("unexpected character")),
         }
     }
-    fn nested(
-        &mut self,
-        f: impl FnOnce(&mut Self) -> Result<Value, ParseError>,
-    ) -> Result<Value, ParseError> {
+    fn nested(&mut self, f: impl FnOnce(&mut Self) -> Result<Value, ParseError>) -> Result<Value, ParseError> {
         self.depth += 1;
         if self.depth > MAX_DEPTH {
             return Err(self.err("nested too deeply"));
@@ -278,10 +265,7 @@ impl Parser<'_> {
         }
     }
     fn hex4(&mut self) -> Result<u32, ParseError> {
-        let h = self
-            .s
-            .get(self.i..self.i + 4)
-            .ok_or_else(|| self.err("short \\u escape"))?;
+        let h = self.s.get(self.i..self.i + 4).ok_or_else(|| self.err("short \\u escape"))?;
         let h = std::str::from_utf8(h).map_err(|_| self.err("bad \\u escape"))?;
         let n = u32::from_str_radix(h, 16).map_err(|_| self.err("bad \\u escape"))?;
         self.i += 4;
@@ -298,10 +282,7 @@ impl Parser<'_> {
                 }
                 self.i += 1;
             }
-            out.push_str(
-                std::str::from_utf8(&self.s[start..self.i])
-                    .map_err(|_| self.err("invalid UTF-8"))?,
-            );
+            out.push_str(std::str::from_utf8(&self.s[start..self.i]).map_err(|_| self.err("invalid UTF-8"))?);
             match self.s.get(self.i) {
                 None => return Err(self.err("unterminated string")),
                 Some(b'"') => {
@@ -310,10 +291,7 @@ impl Parser<'_> {
                 }
                 _ => {
                     self.i += 1;
-                    let c = *self
-                        .s
-                        .get(self.i)
-                        .ok_or_else(|| self.err("unterminated escape"))?;
+                    let c = *self.s.get(self.i).ok_or_else(|| self.err("unterminated escape"))?;
                     self.i += 1;
                     match c {
                         b'"' => out.push('"'),
@@ -347,32 +325,17 @@ impl Parser<'_> {
     fn number(&mut self) -> Result<Value, ParseError> {
         let start = self.i;
         self.eat("-");
-        while self.i < self.s.len()
-            && matches!(
-                self.s[self.i],
-                b'0'..=b'9' | b'.' | b'e' | b'E' | b'+' | b'-'
-            )
-        {
+        while self.i < self.s.len() && matches!(self.s[self.i], b'0'..=b'9' | b'.' | b'e' | b'E' | b'+' | b'-') {
             self.i += 1;
         }
         let text = std::str::from_utf8(&self.s[start..self.i]).expect("ascii");
-        text.parse::<f64>()
-            .map(Value::Number)
-            .map_err(|_| ParseError {
-                offset: start,
-                message: "bad number".into(),
-            })
+        text.parse::<f64>().map(Value::Number).map_err(|_| ParseError { offset: start, message: "bad number".into() })
     }
 }
 
 /// Builds an object from key/value pairs.
 pub fn obj(fields: Vec<(&str, Value)>) -> Value {
-    Value::Object(
-        fields
-            .into_iter()
-            .map(|(k, v)| (k.to_string(), v))
-            .collect(),
-    )
+    Value::Object(fields.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
 }
 
 pub fn num(n: impl Into<f64>) -> Value {
@@ -401,10 +364,7 @@ mod tests {
             ("ok", Value::Bool(true)),
             ("none", Value::Null),
             ("list", Value::Array(vec![int(1), int(2), int(3)])),
-            (
-                "objs",
-                Value::Array(vec![obj(vec![("a", int(1))]), obj(vec![])]),
-            ),
+            ("objs", Value::Array(vec![obj(vec![("a", int(1))]), obj(vec![])])),
             ("empty", Value::Array(vec![])),
         ]);
         let text = v.to_pretty();
@@ -413,10 +373,7 @@ mod tests {
 
     #[test]
     fn keeps_key_order_and_indents() {
-        let v = obj(vec![
-            ("b", int(1)),
-            ("a", Value::Array(vec![int(1), int(2)])),
-        ]);
+        let v = obj(vec![("b", int(1)), ("a", Value::Array(vec![int(1), int(2)]))]);
         assert_eq!(v.to_pretty(), "{\n  \"b\": 1,\n  \"a\": [1, 2]\n}\n");
     }
 
@@ -434,19 +391,9 @@ mod tests {
 
     #[test]
     fn rejects_broken_json() {
-        for bad in [
-            "",
-            "{",
-            "[1,]",
-            "{\"a\" 1}",
-            "\"abc",
-            "tru",
-            "[1] x",
-            "{\"a\":1,}",
-            "\"\\x\"",
-            "\"\\ud800\"",
-            "01a",
-        ] {
+        for bad in
+            ["", "{", "[1,]", "{\"a\" 1}", "\"abc", "tru", "[1] x", "{\"a\":1,}", "\"\\x\"", "\"\\ud800\"", "01a"]
+        {
             assert!(parse(bad).is_err(), "accepted {bad:?}");
         }
     }

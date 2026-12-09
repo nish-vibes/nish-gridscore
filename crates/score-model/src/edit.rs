@@ -73,22 +73,13 @@ impl std::error::Error for EditError {}
 
 fn validate(note: &Note) -> Result<(), EditError> {
     if note.len <= 0 {
-        return Err(EditError::Invalid(format!(
-            "note {} has length {}",
-            note.id, note.len
-        )));
+        return Err(EditError::Invalid(format!("note {} has length {}", note.id, note.len)));
     }
     if note.start < 0 {
-        return Err(EditError::Invalid(format!(
-            "note {} starts before the piece",
-            note.id
-        )));
+        return Err(EditError::Invalid(format!("note {} starts before the piece", note.id)));
     }
     if !(1..=127).contains(&note.velocity) {
-        return Err(EditError::Invalid(format!(
-            "note {} has velocity {}",
-            note.id, note.velocity
-        )));
+        return Err(EditError::Invalid(format!("note {} has velocity {}", note.id, note.velocity)));
     }
     Ok(())
 }
@@ -105,12 +96,11 @@ fn locate(project: &Project, id: Id) -> Option<(usize, usize, usize)> {
 }
 
 fn id_in_use(project: &Project, id: Id) -> bool {
-    project.tracks.iter().any(|t| {
-        t.id == id
-            || t.staves
-                .iter()
-                .any(|s| s.id == id || s.notes.iter().any(|n| n.id == id))
-    }) || project.markers.iter().any(|m| m.id == id)
+    project
+        .tracks
+        .iter()
+        .any(|t| t.id == id || t.staves.iter().any(|s| s.id == id || s.notes.iter().any(|n| n.id == id)))
+        || project.markers.iter().any(|m| m.id == id)
 }
 
 impl Edit {
@@ -125,17 +115,12 @@ impl Edit {
                 }
                 let id = note.id;
                 let old_next = project.next_id;
-                let s = project
-                    .staff_mut(staff)
-                    .ok_or(EditError::NoSuchStaff(staff))?;
+                let s = project.staff_mut(staff).ok_or(EditError::NoSuchStaff(staff))?;
                 s.notes.push(note);
                 s.sort_notes();
                 if id >= old_next {
                     project.next_id = id + 1;
-                    Ok(Edit::Batch(vec![
-                        Edit::DeleteNote { id },
-                        Edit::SetNextId(old_next),
-                    ]))
+                    Ok(Edit::Batch(vec![Edit::DeleteNote { id }, Edit::SetNextId(old_next)]))
                 } else {
                     Ok(Edit::DeleteNote { id })
                 }
@@ -144,15 +129,11 @@ impl Edit {
                 let (ti, si, ni) = locate(project, id).ok_or(EditError::NoSuchNote(id))?;
                 let staff = &mut project.tracks[ti].staves[si];
                 let note = staff.notes.remove(ni);
-                Ok(Edit::InsertNote {
-                    staff: staff.id,
-                    note,
-                })
+                Ok(Edit::InsertNote { staff: staff.id, note })
             }
             Edit::ReplaceNote { note } => {
                 validate(&note)?;
-                let (ti, si, ni) =
-                    locate(project, note.id).ok_or(EditError::NoSuchNote(note.id))?;
+                let (ti, si, ni) = locate(project, note.id).ok_or(EditError::NoSuchNote(note.id))?;
                 let staff = &mut project.tracks[ti].staves[si];
                 let old = std::mem::replace(&mut staff.notes[ni], note);
                 staff.sort_notes();
@@ -170,15 +151,9 @@ impl Edit {
                 target.sort_notes();
                 Ok(Edit::MoveNoteToStaff { id, staff: from })
             }
-            Edit::SetTitle(title) => {
-                Ok(Edit::SetTitle(std::mem::replace(&mut project.title, title)))
-            }
+            Edit::SetTitle(title) => Ok(Edit::SetTitle(std::mem::replace(&mut project.title, title))),
             Edit::SetKey { measure, key } => {
-                let old = project
-                    .key_map
-                    .iter()
-                    .find(|k| k.measure == measure)
-                    .map(|k| k.key);
+                let old = project.key_map.iter().find(|k| k.measure == measure).map(|k| k.key);
                 project.key_map.retain(|k| k.measure != measure);
                 if let Some(key) = key {
                     project.key_map.push(KeyChange { measure, key });
@@ -192,24 +167,13 @@ impl Edit {
                         return Err(EditError::Invalid(format!("meter {n}/{d}")));
                     }
                 }
-                let old = project
-                    .meter_map
-                    .iter()
-                    .find(|m| m.measure == measure)
-                    .map(|m| (m.numerator, m.denominator));
+                let old = project.meter_map.iter().find(|m| m.measure == measure).map(|m| (m.numerator, m.denominator));
                 project.meter_map.retain(|m| m.measure != measure);
                 if let Some((numerator, denominator)) = meter {
-                    project.meter_map.push(MeterChange {
-                        measure,
-                        numerator,
-                        denominator,
-                    });
+                    project.meter_map.push(MeterChange { measure, numerator, denominator });
                     project.meter_map.sort_by_key(|m| m.measure);
                 }
-                Ok(Edit::SetMeter {
-                    measure,
-                    meter: old,
-                })
+                Ok(Edit::SetMeter { measure, meter: old })
             }
             Edit::SetTempo { tick, bpm } => {
                 if let Some(b) = bpm {
@@ -217,11 +181,7 @@ impl Edit {
                         return Err(EditError::Invalid(format!("tempo {b}")));
                     }
                 }
-                let old = project
-                    .tempo_map
-                    .iter()
-                    .find(|t| t.tick == tick)
-                    .map(|t| t.bpm);
+                let old = project.tempo_map.iter().find(|t| t.tick == tick).map(|t| t.bpm);
                 project.tempo_map.retain(|t| t.tick != tick);
                 if let Some(bpm) = bpm {
                     project.tempo_map.push(TempoPoint { tick, bpm });
@@ -230,37 +190,22 @@ impl Edit {
                 Ok(Edit::SetTempo { tick, bpm: old })
             }
             Edit::SetClef { staff, tick, clef } => {
-                let s = project
-                    .staff_mut(staff)
-                    .ok_or(EditError::NoSuchStaff(staff))?;
+                let s = project.staff_mut(staff).ok_or(EditError::NoSuchStaff(staff))?;
                 let old = s.clefs.iter().find(|c| c.tick == tick).map(|c| c.clef);
                 s.clefs.retain(|c| c.tick != tick);
                 if let Some(clef) = clef {
                     s.clefs.push(ClefChange { tick, clef });
                     s.clefs.sort_by_key(|c| c.tick);
                 }
-                Ok(Edit::SetClef {
-                    staff,
-                    tick,
-                    clef: old,
-                })
+                Ok(Edit::SetClef { staff, tick, clef: old })
             }
             Edit::SetTransposition { track, semitones } => {
-                let t = project
-                    .tracks
-                    .iter_mut()
-                    .find(|t| t.id == track)
-                    .ok_or(EditError::NoSuchTrack(track))?;
+                let t = project.tracks.iter_mut().find(|t| t.id == track).ok_or(EditError::NoSuchTrack(track))?;
                 let old = std::mem::replace(&mut t.transposition, semitones);
-                Ok(Edit::SetTransposition {
-                    track,
-                    semitones: old,
-                })
+                Ok(Edit::SetTransposition { track, semitones: old })
             }
             Edit::SetNextId(id) => Ok(Edit::SetNextId(std::mem::replace(&mut project.next_id, id))),
-            Edit::ReplaceAll(new) => {
-                Ok(Edit::ReplaceAll(Box::new(std::mem::replace(project, *new))))
-            }
+            Edit::ReplaceAll(new) => Ok(Edit::ReplaceAll(Box::new(std::mem::replace(project, *new)))),
             Edit::Batch(edits) => {
                 let mut inverses = Vec::with_capacity(edits.len());
                 for e in edits {
@@ -301,12 +246,7 @@ mod tests {
     fn insert_then_undo_restores_the_project_exactly() {
         let mut p = Project::new_piano("");
         let before = p.clone();
-        let inv = Edit::InsertNote {
-            staff: 2,
-            note: c4(10, 0),
-        }
-        .apply(&mut p)
-        .unwrap();
+        let inv = Edit::InsertNote { staff: 2, note: c4(10, 0) }.apply(&mut p).unwrap();
         assert_eq!(p.next_id, 11);
         assert!(p.note(10).is_some());
         inv.apply(&mut p).unwrap();
@@ -316,51 +256,19 @@ mod tests {
     #[test]
     fn every_edit_round_trips() {
         let mut p = Project::new_piano("Before");
-        Edit::InsertNote {
-            staff: 2,
-            note: c4(10, 0),
-        }
-        .apply(&mut p)
-        .unwrap();
+        Edit::InsertNote { staff: 2, note: c4(10, 0) }.apply(&mut p).unwrap();
         let edits = vec![
             Edit::DeleteNote { id: 10 },
-            Edit::ReplaceNote {
-                note: Note {
-                    velocity: 100,
-                    ..c4(10, Q)
-                },
-            },
+            Edit::ReplaceNote { note: Note { velocity: 100, ..c4(10, Q) } },
             Edit::MoveNoteToStaff { id: 10, staff: 3 },
             Edit::SetTitle("After".into()),
-            Edit::SetKey {
-                measure: 0,
-                key: Some(KeySig::new(3)),
-            },
-            Edit::SetKey {
-                measure: 4,
-                key: Some(KeySig::new(-2)),
-            },
-            Edit::SetKey {
-                measure: 0,
-                key: None,
-            },
-            Edit::SetMeter {
-                measure: 2,
-                meter: Some((3, 4)),
-            },
-            Edit::SetTempo {
-                tick: 4 * Q,
-                bpm: Some(90.0),
-            },
-            Edit::SetClef {
-                staff: 2,
-                tick: 8 * Q,
-                clef: Some(Clef::ALTO),
-            },
-            Edit::SetTransposition {
-                track: 1,
-                semitones: -2,
-            },
+            Edit::SetKey { measure: 0, key: Some(KeySig::new(3)) },
+            Edit::SetKey { measure: 4, key: Some(KeySig::new(-2)) },
+            Edit::SetKey { measure: 0, key: None },
+            Edit::SetMeter { measure: 2, meter: Some((3, 4)) },
+            Edit::SetTempo { tick: 4 * Q, bpm: Some(90.0) },
+            Edit::SetClef { staff: 2, tick: 8 * Q, clef: Some(Clef::ALTO) },
+            Edit::SetTransposition { track: 1, semitones: -2 },
             Edit::SetNextId(99),
             Edit::ReplaceAll(Box::new(Project::new_piano("Other"))),
         ];
@@ -379,10 +287,7 @@ mod tests {
         let mut p = Project::new_piano("");
         let before = p.clone();
         let batch = Edit::Batch(vec![
-            Edit::InsertNote {
-                staff: 2,
-                note: c4(10, 0),
-            },
+            Edit::InsertNote { staff: 2, note: c4(10, 0) },
             Edit::SetTitle("x".into()),
             Edit::DeleteNote { id: 999 },
         ]);
@@ -393,75 +298,25 @@ mod tests {
     #[test]
     fn rejects_bad_notes_and_duplicate_ids() {
         let mut p = Project::new_piano("");
-        let zero = Note {
-            len: 0,
-            ..c4(10, 0)
-        };
-        assert!(matches!(
-            Edit::InsertNote {
-                staff: 2,
-                note: zero
-            }
-            .apply(&mut p),
-            Err(EditError::Invalid(_))
-        ));
-        let loud = Note {
-            velocity: 0,
-            ..c4(10, 0)
-        };
-        assert!(matches!(
-            Edit::InsertNote {
-                staff: 2,
-                note: loud
-            }
-            .apply(&mut p),
-            Err(EditError::Invalid(_))
-        ));
+        let zero = Note { len: 0, ..c4(10, 0) };
+        assert!(matches!(Edit::InsertNote { staff: 2, note: zero }.apply(&mut p), Err(EditError::Invalid(_))));
+        let loud = Note { velocity: 0, ..c4(10, 0) };
+        assert!(matches!(Edit::InsertNote { staff: 2, note: loud }.apply(&mut p), Err(EditError::Invalid(_))));
         // Id 2 is the treble staff.
-        assert_eq!(
-            Edit::InsertNote {
-                staff: 2,
-                note: c4(2, 0)
-            }
-            .apply(&mut p),
-            Err(EditError::DuplicateId(2))
-        );
-        assert_eq!(
-            Edit::InsertNote {
-                staff: 77,
-                note: c4(10, 0)
-            }
-            .apply(&mut p),
-            Err(EditError::NoSuchStaff(77))
-        );
-        assert!(matches!(
-            Edit::SetMeter {
-                measure: 0,
-                meter: Some((3, 5))
-            }
-            .apply(&mut p),
-            Err(EditError::Invalid(_))
-        ));
+        assert_eq!(Edit::InsertNote { staff: 2, note: c4(2, 0) }.apply(&mut p), Err(EditError::DuplicateId(2)));
+        assert_eq!(Edit::InsertNote { staff: 77, note: c4(10, 0) }.apply(&mut p), Err(EditError::NoSuchStaff(77)));
+        assert!(matches!(Edit::SetMeter { measure: 0, meter: Some((3, 5)) }.apply(&mut p), Err(EditError::Invalid(_))));
     }
 
     #[test]
     fn notes_stay_sorted() {
         let mut p = Project::new_piano("");
         for (id, start) in [(10, 2 * Q), (11, 0), (12, Q)] {
-            Edit::InsertNote {
-                staff: 2,
-                note: c4(id, start),
-            }
-            .apply(&mut p)
-            .unwrap();
+            Edit::InsertNote { staff: 2, note: c4(id, start) }.apply(&mut p).unwrap();
         }
         let ids: Vec<Id> = p.staff(2).unwrap().notes.iter().map(|n| n.id).collect();
         assert_eq!(ids, [11, 12, 10]);
-        Edit::ReplaceNote {
-            note: c4(11, 3 * Q),
-        }
-        .apply(&mut p)
-        .unwrap();
+        Edit::ReplaceNote { note: c4(11, 3 * Q) }.apply(&mut p).unwrap();
         let ids: Vec<Id> = p.staff(2).unwrap().notes.iter().map(|n| n.id).collect();
         assert_eq!(ids, [12, 10, 11]);
     }

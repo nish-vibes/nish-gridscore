@@ -16,15 +16,7 @@ pub enum Step {
 }
 
 impl Step {
-    pub const ALL: [Step; 7] = [
-        Step::C,
-        Step::D,
-        Step::E,
-        Step::F,
-        Step::G,
-        Step::A,
-        Step::B,
-    ];
+    pub const ALL: [Step; 7] = [Step::C, Step::D, Step::E, Step::F, Step::G, Step::A, Step::B];
 
     /// Semitones above C.
     pub fn semitones(self) -> i32 {
@@ -53,9 +45,7 @@ impl Step {
     }
 
     pub fn from_letter(c: char) -> Option<Step> {
-        Step::ALL
-            .into_iter()
-            .find(|s| s.letter() == c.to_ascii_uppercase())
+        Step::ALL.into_iter().find(|s| s.letter() == c.to_ascii_uppercase())
     }
 }
 
@@ -136,11 +126,7 @@ pub struct Spelling {
 
 impl Spelling {
     pub fn new(step: Step, octave: i8, accidental: Option<Accidental>) -> Spelling {
-        Spelling {
-            step,
-            octave,
-            accidental,
-        }
+        Spelling { step, octave, accidental }
     }
 
     /// Diatonic position counted in steps from C0. One per staff row.
@@ -151,11 +137,7 @@ impl Spelling {
     /// The same accidental moved by a number of rows.
     pub fn moved_rows(self, rows: i32) -> Spelling {
         let d = self.diatonic() + rows;
-        Spelling {
-            step: Step::from_index(d),
-            octave: d.div_euclid(7) as i8,
-            accidental: self.accidental,
-        }
+        Spelling { step: Step::from_index(d), octave: d.div_euclid(7) as i8, accidental: self.accidental }
     }
 
     /// MIDI pitch of the step and octave with a given alteration, before clef, ottava and transposition.
@@ -177,29 +159,11 @@ pub struct KeySig {
 }
 
 impl KeySig {
-    pub const SHARP_ORDER: [Step; 7] = [
-        Step::F,
-        Step::C,
-        Step::G,
-        Step::D,
-        Step::A,
-        Step::E,
-        Step::B,
-    ];
-    pub const FLAT_ORDER: [Step; 7] = [
-        Step::B,
-        Step::E,
-        Step::A,
-        Step::D,
-        Step::G,
-        Step::C,
-        Step::F,
-    ];
+    pub const SHARP_ORDER: [Step; 7] = [Step::F, Step::C, Step::G, Step::D, Step::A, Step::E, Step::B];
+    pub const FLAT_ORDER: [Step; 7] = [Step::B, Step::E, Step::A, Step::D, Step::G, Step::C, Step::F];
 
     pub fn new(fifths: i8) -> KeySig {
-        KeySig {
-            fifths: fifths.clamp(-7, 7),
-        }
+        KeySig { fifths: fifths.clamp(-7, 7) }
     }
 
     /// The alteration the key gives to a step: +1, -1 or 0.
@@ -234,31 +198,11 @@ pub struct Clef {
 }
 
 impl Clef {
-    pub const TREBLE: Clef = Clef {
-        sign: ClefSign::G,
-        line: 2,
-        octave_shift: 0,
-    };
-    pub const BASS: Clef = Clef {
-        sign: ClefSign::F,
-        line: 4,
-        octave_shift: 0,
-    };
-    pub const ALTO: Clef = Clef {
-        sign: ClefSign::C,
-        line: 3,
-        octave_shift: 0,
-    };
-    pub const TENOR: Clef = Clef {
-        sign: ClefSign::C,
-        line: 4,
-        octave_shift: 0,
-    };
-    pub const TREBLE_8VB: Clef = Clef {
-        sign: ClefSign::G,
-        line: 2,
-        octave_shift: -1,
-    };
+    pub const TREBLE: Clef = Clef { sign: ClefSign::G, line: 2, octave_shift: 0 };
+    pub const BASS: Clef = Clef { sign: ClefSign::F, line: 4, octave_shift: 0 };
+    pub const ALTO: Clef = Clef { sign: ClefSign::C, line: 3, octave_shift: 0 };
+    pub const TENOR: Clef = Clef { sign: ClefSign::C, line: 4, octave_shift: 0 };
+    pub const TREBLE_8VB: Clef = Clef { sign: ClefSign::G, line: 2, octave_shift: -1 };
 
     /// Diatonic position (see [`Spelling::diatonic`]) of the note on the clef's line.
     fn reference(self) -> i32 {
@@ -280,11 +224,7 @@ impl Clef {
     pub fn spelling_at(self, position: i32) -> Spelling {
         let line_pos = (self.line as i32 - 3) * 2;
         let d = position - line_pos + self.reference();
-        Spelling {
-            step: Step::from_index(d),
-            octave: d.div_euclid(7) as i8,
-            accidental: None,
-        }
+        Spelling { step: Step::from_index(d), octave: d.div_euclid(7) as i8, accidental: None }
     }
 }
 
@@ -374,13 +314,7 @@ mod tests {
 
     #[test]
     fn clef_position_round_trip() {
-        for clef in [
-            Clef::TREBLE,
-            Clef::BASS,
-            Clef::ALTO,
-            Clef::TENOR,
-            Clef::TREBLE_8VB,
-        ] {
+        for clef in [Clef::TREBLE, Clef::BASS, Clef::ALTO, Clef::TENOR, Clef::TREBLE_8VB] {
             for pos in -20..20 {
                 assert_eq!(clef.position(clef.spelling_at(pos)), pos);
             }
@@ -407,9 +341,6 @@ mod tests {
         for o in [Ottava::Up8, Ottava::Down8, Ottava::Up15, Ottava::Down15] {
             assert_eq!(Ottava::from_code(o.code()), Some(o));
         }
-        assert_eq!(
-            Spelling::new(Step::F, 5, Some(Accidental::Sharp)).name(),
-            "F#5"
-        );
+        assert_eq!(Spelling::new(Step::F, 5, Some(Accidental::Sharp)).name(), "F#5");
     }
 }

@@ -8,45 +8,17 @@ const Q: Tick = TICKS_PER_QUARTER;
 fn rich_project() -> Project {
     let mut p = canvas_sketch();
     p.title = "Prélude \"No. 1\" — test\nline two".into();
-    p.meter_map.push(MeterChange {
-        measure: 2,
-        numerator: 6,
-        denominator: 8,
-    });
-    p.key_map.push(KeyChange {
-        measure: 3,
-        key: KeySig::new(-6),
-    });
-    p.tempo_map.push(TempoPoint {
-        tick: 4 * Q,
-        bpm: 72.5,
-    });
-    p.markers.push(Marker {
-        id: 900,
-        tick: 8 * Q,
-        name: "Chorus".into(),
-    });
+    p.meter_map.push(MeterChange { measure: 2, numerator: 6, denominator: 8 });
+    p.key_map.push(KeyChange { measure: 3, key: KeySig::new(-6) });
+    p.tempo_map.push(TempoPoint { tick: 4 * Q, bpm: 72.5 });
+    p.markers.push(Marker { id: 900, tick: 8 * Q, name: "Chorus".into() });
     p.next_id = 901;
     p.tracks[0].transposition = -2;
     p.tracks[0].midi_channel = 3;
     let s = p.staff_mut(2).unwrap();
-    s.clefs.push(ClefChange {
-        tick: 8 * Q,
-        clef: Clef::TREBLE_8VB,
-    });
-    s.clefs.push(ClefChange {
-        tick: 12 * Q,
-        clef: Clef {
-            sign: ClefSign::C,
-            line: 1,
-            octave_shift: 0,
-        },
-    });
-    s.ottavas.push(OttavaSpan {
-        kind: Ottava::Up8,
-        start: 0,
-        end: 2 * Q,
-    });
+    s.clefs.push(ClefChange { tick: 8 * Q, clef: Clef::TREBLE_8VB });
+    s.clefs.push(ClefChange { tick: 12 * Q, clef: Clef { sign: ClefSign::C, line: 1, octave_shift: 0 } });
+    s.ottavas.push(OttavaSpan { kind: Ottava::Up8, start: 0, end: 2 * Q });
     let n = &mut s.notes[0];
     n.voice = 2;
     n.tie_forward = true;
@@ -73,8 +45,7 @@ fn snapshots_are_saved() {
     let mut h = History::new();
     h.take_snapshot(&p, "First take", 1_765_300_000_000);
     let mut q = p.clone();
-    h.execute(&mut q, &Command::SetTitle("Second".into()))
-        .unwrap();
+    h.execute(&mut q, &Command::SetTitle("Second".into())).unwrap();
     h.take_snapshot(&q, "Renamed", 1_765_300_060_000);
     let doc = load(&save(&q, &h.snapshots)).unwrap();
     assert_eq!(doc.project, q);
@@ -135,10 +106,7 @@ fn errors_say_where() {
     assert!(load(&bad_vel).unwrap_err().path.ends_with(".vel"));
 
     let bad_meter = text.replacen("\"4/4\"", "\"4/5\"", 1);
-    assert!(load(&bad_meter)
-        .unwrap_err()
-        .path
-        .ends_with("meter[0].time"));
+    assert!(load(&bad_meter).unwrap_err().path.ends_with("meter[0].time"));
 }
 
 #[test]
@@ -147,11 +115,7 @@ fn duplicate_ids_are_refused() {
     // Give the second note the id of the first.
     let first = canvas_sketch().staff(2).unwrap().notes[0].id;
     let second = canvas_sketch().staff(2).unwrap().notes[1].id;
-    let dup = text.replacen(
-        &format!("\"id\": {second},"),
-        &format!("\"id\": {first},"),
-        1,
-    );
+    let dup = text.replacen(&format!("\"id\": {second},"), &format!("\"id\": {first},"), 1);
     let err = load(&dup).unwrap_err();
     assert!(err.message.contains("used twice"), "{err}");
 }
@@ -168,18 +132,9 @@ fn next_id_is_never_below_the_ids_in_the_file() {
 #[test]
 fn parse_spelling_cases() {
     assert_eq!(parse_spelling("C4"), Some(Spelling::new(Step::C, 4, None)));
-    assert_eq!(
-        parse_spelling("Bbb3"),
-        Some(Spelling::new(Step::B, 3, Some(Accidental::DoubleFlat)))
-    );
-    assert_eq!(
-        parse_spelling("Fx5"),
-        Some(Spelling::new(Step::F, 5, Some(Accidental::DoubleSharp)))
-    );
-    assert_eq!(
-        parse_spelling("Cn-1"),
-        Some(Spelling::new(Step::C, -1, Some(Accidental::Natural)))
-    );
+    assert_eq!(parse_spelling("Bbb3"), Some(Spelling::new(Step::B, 3, Some(Accidental::DoubleFlat))));
+    assert_eq!(parse_spelling("Fx5"), Some(Spelling::new(Step::F, 5, Some(Accidental::DoubleSharp))));
+    assert_eq!(parse_spelling("Cn-1"), Some(Spelling::new(Step::C, -1, Some(Accidental::Natural))));
     assert_eq!(parse_spelling("H4"), None);
     assert_eq!(parse_spelling("C"), None);
     assert_eq!(parse_spelling("C?4"), None);

@@ -140,8 +140,7 @@ pub fn resolve_staff(notes: &[NoteIn], ctx: &StaffContext) -> Vec<Resolved> {
             (acc.alteration(), Source::Written)
         } else if let Some(&(alt, from)) = carried.get(&row) {
             (alt, Source::Carried { from })
-        } else if let Some(&(alt, from)) = ties.get(&(n.start, n.spelling.step, n.spelling.octave))
-        {
+        } else if let Some(&(alt, from)) = ties.get(&(n.start, n.spelling.step, n.spelling.octave)) {
             (alt, Source::Tied { from })
         } else {
             let key = at(ctx.keys, n.start, KeySig::default());
@@ -152,32 +151,17 @@ pub fn resolve_staff(notes: &[NoteIn], ctx: &StaffContext) -> Vec<Resolved> {
         };
 
         if n.tie_forward {
-            ties.insert(
-                (n.start + n.len, n.spelling.step, n.spelling.octave),
-                (alteration, n.id),
-            );
+            ties.insert((n.start + n.len, n.spelling.step, n.spelling.octave), (alteration, n.id));
         }
 
         let clef = at(ctx.clefs, n.start, Clef::TREBLE);
-        let ottava: i32 = ctx
-            .ottavas
-            .iter()
-            .filter(|o| o.start <= n.start && n.start < o.end)
-            .map(|o| o.kind.semitones())
-            .sum();
+        let ottava: i32 =
+            ctx.ottavas.iter().filter(|o| o.start <= n.start && n.start < o.end).map(|o| o.kind.semitones()).sum();
         let shift = clef.octave_shift as i32 * 12 + ottava + ctx.transposition as i32;
         let midi = n.spelling.midi_with(alteration) + shift;
-        out[i] = Some(Resolved {
-            id: n.id,
-            midi,
-            alteration,
-            source,
-            shift,
-        });
+        out[i] = Some(Resolved { id: n.id, midi, alteration, source, shift });
     }
-    out.into_iter()
-        .map(|r| r.expect("every note resolved"))
-        .collect()
+    out.into_iter().map(|r| r.expect("every note resolved")).collect()
 }
 
 /// The alteration a note would get with no accidental of its own written on it.

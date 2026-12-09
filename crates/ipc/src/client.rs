@@ -57,10 +57,7 @@ impl fmt::Display for EngineError {
         match self {
             EngineError::Spawn(why) => write!(f, "could not start the audio engine: {why}"),
             EngineError::ProtocolMismatch { engine, app } => {
-                write!(
-                    f,
-                    "the audio engine is from another build (protocol {engine}, app expects {app})"
-                )
+                write!(f, "the audio engine is from another build (protocol {engine}, app expects {app})")
             }
             EngineError::Timeout => write!(f, "the audio engine did not answer in time"),
             EngineError::Lost(why) => write!(f, "lost the audio engine: {why}"),
@@ -85,10 +82,7 @@ pub struct RestartPolicy {
 
 impl Default for RestartPolicy {
     fn default() -> Self {
-        RestartPolicy {
-            max_restarts: 3,
-            window: Duration::from_secs(60),
-        }
+        RestartPolicy { max_restarts: 3, window: Duration::from_secs(60) }
     }
 }
 
@@ -150,11 +144,7 @@ impl Engine {
                 return;
             }
         });
-        self.conn = Some(Connection {
-            input: spawned.input,
-            events: rx,
-            process: spawned.process,
-        });
+        self.conn = Some(Connection { input: spawned.input, events: rx, process: spawned.process });
         match self.exchange(&Command::Ping) {
             Ok(Event::Pong { protocol }) if protocol == PROTOCOL_VERSION => {
                 self.state = EngineState::Running;
@@ -162,10 +152,7 @@ impl Engine {
             }
             Ok(Event::Pong { protocol }) => {
                 self.drop_connection();
-                let err = EngineError::ProtocolMismatch {
-                    engine: protocol,
-                    app: PROTOCOL_VERSION,
-                };
+                let err = EngineError::ProtocolMismatch { engine: protocol, app: PROTOCOL_VERSION };
                 self.state = EngineState::Failed(err.to_string());
                 Err(err)
             }
@@ -198,9 +185,7 @@ impl Engine {
                 self.drop_connection();
                 self.restart()?;
                 match self.exchange(command) {
-                    Ok(Event::Error { code, message }) => {
-                        Err(EngineError::Engine { code, message })
-                    }
+                    Ok(Event::Error { code, message }) => Err(EngineError::Engine { code, message }),
                     Ok(event) => Ok(event),
                     Err(e) => {
                         self.drop_connection();
@@ -214,19 +199,11 @@ impl Engine {
 
     fn restart(&mut self) -> Result<(), EngineError> {
         let now = Instant::now();
-        while self
-            .restarts
-            .front()
-            .is_some_and(|t| now.duration_since(*t) > self.policy.window)
-        {
+        while self.restarts.front().is_some_and(|t| now.duration_since(*t) > self.policy.window) {
             self.restarts.pop_front();
         }
         if self.restarts.len() >= self.policy.max_restarts {
-            let why = format!(
-                "{} restarts within {} s",
-                self.restarts.len(),
-                self.policy.window.as_secs()
-            );
+            let why = format!("{} restarts within {} s", self.restarts.len(), self.policy.window.as_secs());
             self.state = EngineState::Failed(why.clone());
             return Err(EngineError::GaveUp(why));
         }
@@ -235,10 +212,7 @@ impl Engine {
     }
 
     fn exchange(&mut self, command: &Command) -> Result<Event, EngineError> {
-        let conn = self
-            .conn
-            .as_mut()
-            .ok_or_else(|| EngineError::Lost("not connected".into()))?;
+        let conn = self.conn.as_mut().ok_or_else(|| EngineError::Lost("not connected".into()))?;
         write_frame(&mut conn.input, &command.encode())
             .and_then(|_| conn.input.flush())
             .map_err(|e| EngineError::Lost(e.to_string()))?;
@@ -246,9 +220,7 @@ impl Engine {
             Ok(Ok(event)) => Ok(event),
             Ok(Err(why)) => Err(EngineError::Lost(why)),
             Err(RecvTimeoutError::Timeout) => Err(EngineError::Timeout),
-            Err(RecvTimeoutError::Disconnected) => {
-                Err(EngineError::Lost("the engine stopped".into()))
-            }
+            Err(RecvTimeoutError::Disconnected) => Err(EngineError::Lost("the engine stopped".into())),
         }
     }
 
@@ -303,11 +275,7 @@ pub fn process_spawner(path: PathBuf) -> Spawner {
         let mut child = cmd.spawn()?;
         let input = child.stdin.take().expect("piped stdin");
         let output = child.stdout.take().expect("piped stdout");
-        Ok(Spawned {
-            input: Box::new(input),
-            output: Box::new(output),
-            process: Box::new(ChildProcess(child)),
-        })
+        Ok(Spawned { input: Box::new(input), output: Box::new(output), process: Box::new(ChildProcess(child)) })
     })
 }
 
@@ -367,21 +335,14 @@ mod tests {
                             },
                         },
                         Command::ListDevices => Event::DeviceList {
-                            devices: vec![DeviceInfo {
-                                driver: "Windows Audio".into(),
-                                name: "Speakers".into(),
-                            }],
+                            devices: vec![DeviceInfo { driver: "Windows Audio".into(), name: "Speakers".into() }],
                         },
-                        Command::OpenDevice { device, .. } if device == "missing" => Event::Error {
-                            code: 2,
-                            message: "Device not found".into(),
-                        },
-                        Command::OpenDevice { driver, device } => Event::DeviceOpened {
-                            driver,
-                            device,
-                            sample_rate: 48000,
-                            buffer_size: 128,
-                        },
+                        Command::OpenDevice { device, .. } if device == "missing" => {
+                            Event::Error { code: 2, message: "Device not found".into() }
+                        }
+                        Command::OpenDevice { driver, device } => {
+                            Event::DeviceOpened { driver, device, sample_rate: 48000, buffer_size: 128 }
+                        }
                         Command::PlayTestTone { .. } => Event::TestToneStarted,
                         Command::Stop => Event::Stopped,
                     };
@@ -389,21 +350,13 @@ mod tests {
                     answered += 1;
                 }
             });
-            Ok(Spawned {
-                input: Box::new(cmd_w),
-                output: Box::new(ev_r),
-                process: Box::new(FakeProcess),
-            })
+            Ok(Spawned { input: Box::new(cmd_w), output: Box::new(ev_r), process: Box::new(FakeProcess) })
         })
     }
 
     fn engine(behaviours: Vec<Behaviour>) -> (Engine, Arc<AtomicU32>) {
         let spawns = Arc::new(AtomicU32::new(0));
-        let e = Engine::new(
-            fake(behaviours, spawns.clone()),
-            Duration::from_millis(300),
-            RestartPolicy::default(),
-        );
+        let e = Engine::new(fake(behaviours, spawns.clone()), Duration::from_millis(300), RestartPolicy::default());
         (e, spawns)
     }
 
@@ -417,11 +370,7 @@ mod tests {
             other => panic!("{other:?}"),
         }
         assert_eq!(
-            e.request(&Command::PlayTestTone {
-                frequency_hz: 440.0,
-                duration_ms: 500
-            })
-            .unwrap(),
+            e.request(&Command::PlayTestTone { frequency_hz: 440.0, duration_ms: 500 }).unwrap(),
             Event::TestToneStarted
         );
     }
@@ -429,19 +378,8 @@ mod tests {
     #[test]
     fn engine_errors_come_back_as_errors() {
         let (mut e, _) = engine(vec![Behaviour::Normal]);
-        let err = e
-            .request(&Command::OpenDevice {
-                driver: "ASIO".into(),
-                device: "missing".into(),
-            })
-            .unwrap_err();
-        assert_eq!(
-            err,
-            EngineError::Engine {
-                code: 2,
-                message: "Device not found".into()
-            }
-        );
+        let err = e.request(&Command::OpenDevice { driver: "ASIO".into(), device: "missing".into() }).unwrap_err();
+        assert_eq!(err, EngineError::Engine { code: 2, message: "Device not found".into() });
         assert_eq!(*e.state(), EngineState::Running);
     }
 
@@ -451,11 +389,7 @@ mod tests {
         let (mut e, spawns) = engine(vec![Behaviour::CrashAfter(2), Behaviour::Normal]);
         e.request(&Command::ListDevices).unwrap();
         assert_eq!(
-            e.request(&Command::PlayTestTone {
-                frequency_hz: 440.0,
-                duration_ms: 100
-            })
-            .unwrap(),
+            e.request(&Command::PlayTestTone { frequency_hz: 440.0, duration_ms: 100 }).unwrap(),
             Event::TestToneStarted
         );
         assert_eq!(spawns.load(Ordering::SeqCst), 2);
@@ -493,10 +427,7 @@ mod tests {
         // 1 first start + at most 3 restarts.
         assert!(spawns.load(Ordering::SeqCst) <= 4);
         // Further requests fail fast until reset.
-        assert!(matches!(
-            e.request(&Command::Ping),
-            Err(EngineError::GaveUp(_))
-        ));
+        assert!(matches!(e.request(&Command::Ping), Err(EngineError::GaveUp(_))));
         e.reset();
         assert_eq!(*e.state(), EngineState::NotStarted);
     }
@@ -504,13 +435,7 @@ mod tests {
     #[test]
     fn refuses_an_engine_from_another_build() {
         let (mut e, _) = engine(vec![Behaviour::WrongProtocol]);
-        assert_eq!(
-            e.start(),
-            Err(EngineError::ProtocolMismatch {
-                engine: 999,
-                app: PROTOCOL_VERSION
-            })
-        );
+        assert_eq!(e.start(), Err(EngineError::ProtocolMismatch { engine: 999, app: PROTOCOL_VERSION }));
         assert!(matches!(e.state(), EngineState::Failed(_)));
     }
 

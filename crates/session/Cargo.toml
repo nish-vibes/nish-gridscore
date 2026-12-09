@@ -1,0 +1,11 @@
+[package]
+name = "session"
+description = "The open document: project, undo history, step input, and the JSON replies the UI gets"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+pitch-resolver = { path = "../pitch-resolver" }
+score-model = { path = "../score-model" }
+layout-prop = { path = "../layout-prop" }

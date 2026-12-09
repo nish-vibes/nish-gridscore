@@ -24,3 +24,12 @@ version = "0.0.1"
 dependencies = [
  "pitch-resolver",
 ]
+
+[[package]]
+name = "session"
+version = "0.0.1"
+dependencies = [
+ "layout-prop",
+ "pitch-resolver",
+ "score-model",
+]

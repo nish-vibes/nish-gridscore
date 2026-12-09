@@ -69,6 +69,21 @@ export const DEFAULT_PALETTE: Palette = {
   hover: "rgba(250,248,246,0.04)",
 };
 
+/** A drag in progress: the dragged notes are drawn moved, before the edit is sent. */
+export interface DragPreview {
+  ids: Set<number>;
+  dTicks: number;
+  dRows: number;
+  dLen: number;
+}
+
+/** Step input caret. */
+export interface Caret {
+  staffIndex: number;
+  tick: number;
+  len: number;
+}
+
 export interface RenderState {
   view: ScoreView;
   viewport: Viewport;
@@ -78,6 +93,24 @@ export interface RenderState {
   selected: Set<number>;
   /** Tick range under the pointer (one beat) for Reveal actual, or null. */
   revealRange: [number, number] | null;
+  drag?: DragPreview | null;
+  caret?: Caret | null;
+}
+
+/** A note as drawn: moved by a drag preview when it is being dragged. */
+function shown(n: NoteView, s: RenderState): NoteView {
+  const d = s.drag;
+  if (!d || !d.ids.has(n.id) || (d.dTicks === 0 && d.dRows === 0 && d.dLen === 0)) return n;
+  const pos = n.pos + d.dRows;
+  const stem = n.stem === undefined ? undefined : pos < 0 ? Math.max(7, -pos) : -Math.max(7, pos);
+  return { ...n, t: Math.max(0, n.t + d.dTicks), pos, len: Math.max(s.view.tpq / 8, n.len + d.dLen), stem, ledgers: ledgerPositions(pos), acc: undefined, mark: undefined };
+}
+
+function ledgerPositions(pos: number): number[] {
+  const out: number[] = [];
+  for (let p = 6; p <= pos; p += 2) out.push(p);
+  for (let p = -6; p >= pos; p -= 2) out.push(p);
+  return out;
 }
 
 /** Starts of every note per staff, cached by view, for culling. */
@@ -332,15 +365,21 @@ export function draw(ctx: CanvasRenderingContext2D, s: RenderState, p: Palette =
   const [start, end] = visibleTicks(viewport, view.tpq);
   const margin = (2 * SPACE * view.tpq) / viewport.pxPerQuarter; // accidentals poke left of the note
   const painters: Partial<Record<LayerId, () => void>> = {
-    bars: () => view.staves.forEach((staff, i) => forVisibleNotes(staff, start, end + margin, (n) => drawBar(ctx, n, i, s, p))),
+    bars: () => view.staves.forEach((staff, i) => forVisibleNotes(staff, start, end + margin, (n) => drawBar(ctx, shown(n, s), i, s, p))),
     reveal: () =>
       view.staves.forEach((staff, i) =>
         forVisibleNotes(staff, start, end, (n) => {
           if (s.layers.reveal || (s.revealRange && n.t >= s.revealRange[0] && n.t < s.revealRange[1])) drawGhost(ctx, n, i, s, p);
         }),
       ),
-    score: () => view.staves.forEach((staff, i) => forVisibleNotes(staff, start, end + margin, (n) => drawNote(ctx, n, i, s, p))),
+    score: () => view.staves.forEach((staff, i) => forVisibleNotes(staff, start, end + margin, (n) => drawNote(ctx, shown(n, s), i, s, p))),
   };
+  // A drag can move notes past the visible range; widen it while dragging.
+  if (s.drag) {
+    const extra = Math.abs(s.drag.dTicks) + Math.abs(s.drag.dLen);
+    painters.bars = s.layers.bars ? () => view.staves.forEach((staff, i) => forVisibleNotes(staff, start - extra, end + margin + extra, (n) => drawBar(ctx, shown(n, s), i, s, p))) : undefined;
+    painters.score = () => view.staves.forEach((staff, i) => forVisibleNotes(staff, start - extra, end + margin + extra, (n) => drawNote(ctx, shown(n, s), i, s, p)));
+  }
   // Back to front: the last layer in the panel is drawn first.
   for (const id of [...s.order].reverse()) {
     if (id === "reveal") {
@@ -350,9 +389,23 @@ export function draw(ctx: CanvasRenderingContext2D, s: RenderState, p: Palette =
       painters[id]?.();
     }
   }
+  if (s.caret) drawCaret(ctx, s, p);
   ctx.restore();
 
   drawGutter(ctx, s, p);
+}
+
+/** Step input caret: an orange line where the next note goes, and a faint box as long as that note. */
+function drawCaret(ctx: CanvasRenderingContext2D, s: RenderState, p: Palette) {
+  const c = s.caret!;
+  const x = xOf(c.tick, s.viewport, s.view.tpq);
+  const w = (c.len * s.viewport.pxPerQuarter) / s.view.tpq;
+  const top = yOf(c.staffIndex, 8);
+  const bottom = yOf(c.staffIndex, -8);
+  ctx.fillStyle = "rgba(254,139,72,0.12)";
+  ctx.fillRect(x, top, w, bottom - top);
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(x - 1, top, 3, bottom - top);
 }
 
 /** The note under a point: noteheads first, then bars. */
@@ -384,4 +437,30 @@ export function hitTest(s: RenderState, px: number, py: number): number | null {
 /** Total score height in CSS pixels for this many staves. */
 export function scoreHeight(staves: number): number {
   return middleY(Math.max(0, staves - 1)) + 4 * ROW + 6 * ROW + 40;
+}
+
+/** The note whose bar ends under the point (within 8 px), for dragging its length. */
+export function hitBarEnd(s: RenderState, px: number, py: number): number | null {
+  const { view, viewport } = s;
+  if (!s.layers.bars || px < viewport.gutter) return null;
+  const [start, end] = visibleTicks(viewport, view.tpq);
+  let found: number | null = null;
+  view.staves.forEach((staff, i) => {
+    forVisibleNotes(staff, start, end, (n) => {
+      const y = yOf(i, n.pos);
+      if (py < y - SPACE / 2 || py > y + SPACE / 2) return;
+      const x = xOf(n.t, viewport, view.tpq) + 1 + barWidth(n, s);
+      if (Math.abs(px - x) <= 8) found = n.id;
+    });
+  });
+  return found;
+}
+
+/** The staff nearest a y position. */
+export function staffAt(s: RenderState, py: number): number {
+  let best = 0;
+  s.view.staves.forEach((_, i) => {
+    if (Math.abs(py - middleY(i)) < Math.abs(py - middleY(best))) best = i;
+  });
+  return best;
 }

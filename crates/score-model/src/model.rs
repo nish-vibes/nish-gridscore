@@ -3,9 +3,7 @@
 //! A note stores its spelling, never its MIDI pitch: the pitch is computed by the
 //! pitch resolver (see [`crate::resolve`]).
 
-pub use pitch_resolver::{
-    Accidental, Clef, ClefSign, KeySig, Ottava, Spelling, Step, TICKS_PER_QUARTER,
-};
+pub use pitch_resolver::{Accidental, Clef, ClefSign, KeySig, Ottava, Spelling, Step, TICKS_PER_QUARTER};
 
 pub type Tick = i64;
 pub type Id = u64;
@@ -156,40 +154,19 @@ impl Project {
             staves: vec![
                 Staff {
                     id: 2,
-                    clefs: vec![ClefChange {
-                        tick: 0,
-                        clef: Clef::TREBLE,
-                    }],
+                    clefs: vec![ClefChange { tick: 0, clef: Clef::TREBLE }],
                     ottavas: vec![],
                     notes: vec![],
                 },
-                Staff {
-                    id: 3,
-                    clefs: vec![ClefChange {
-                        tick: 0,
-                        clef: Clef::BASS,
-                    }],
-                    ottavas: vec![],
-                    notes: vec![],
-                },
+                Staff { id: 3, clefs: vec![ClefChange { tick: 0, clef: Clef::BASS }], ottavas: vec![], notes: vec![] },
             ],
         };
         Project {
             title: title.into(),
             tracks: vec![track],
-            tempo_map: vec![TempoPoint {
-                tick: 0,
-                bpm: 120.0,
-            }],
-            meter_map: vec![MeterChange {
-                measure: 0,
-                numerator: 4,
-                denominator: 4,
-            }],
-            key_map: vec![KeyChange {
-                measure: 0,
-                key: KeySig::new(0),
-            }],
+            tempo_map: vec![TempoPoint { tick: 0, bpm: 120.0 }],
+            meter_map: vec![MeterChange { measure: 0, numerator: 4, denominator: 4 }],
+            key_map: vec![KeyChange { measure: 0, key: KeySig::new(0) }],
             markers: vec![],
             next_id: 4,
         }
@@ -218,20 +195,12 @@ impl Project {
             .filter(|m| m.measure <= measure)
             .max_by_key(|m| m.measure)
             .copied()
-            .unwrap_or(MeterChange {
-                measure: 0,
-                numerator: 4,
-                denominator: 4,
-            })
+            .unwrap_or(MeterChange { measure: 0, numerator: 4, denominator: 4 })
     }
 
     /// Tick just after the last note ends (0 for an empty project).
     pub fn end_tick(&self) -> Tick {
-        self.staves()
-            .flat_map(|s| s.notes.iter())
-            .map(|n| n.start + n.len)
-            .max()
-            .unwrap_or(0)
+        self.staves().flat_map(|s| s.notes.iter()).map(|n| n.start + n.len).max().unwrap_or(0)
     }
 
     pub fn staves(&self) -> impl Iterator<Item = &Staff> {
@@ -243,19 +212,14 @@ impl Project {
     }
 
     pub fn staff_mut(&mut self, id: Id) -> Option<&mut Staff> {
-        self.tracks
-            .iter_mut()
-            .flat_map(|t| t.staves.iter_mut())
-            .find(|s| s.id == id)
+        self.tracks.iter_mut().flat_map(|t| t.staves.iter_mut()).find(|s| s.id == id)
     }
 
     /// The track and staff that hold a note.
     pub fn find_note(&self, id: Id) -> Option<(&Track, &Staff, &Note)> {
-        self.tracks.iter().find_map(|t| {
-            t.staves
-                .iter()
-                .find_map(|s| s.notes.iter().find(|n| n.id == id).map(|n| (t, s, n)))
-        })
+        self.tracks
+            .iter()
+            .find_map(|t| t.staves.iter().find_map(|s| s.notes.iter().find(|n| n.id == id).map(|n| (t, s, n))))
     }
 
     pub fn note(&self, id: Id) -> Option<&Note> {
@@ -264,9 +228,7 @@ impl Project {
 
     /// The track that owns a staff.
     pub fn track_of_staff(&self, staff_id: Id) -> Option<&Track> {
-        self.tracks
-            .iter()
-            .find(|t| t.staves.iter().any(|s| s.id == staff_id))
+        self.tracks.iter().find(|t| t.staves.iter().any(|s| s.id == staff_id))
     }
 
     /// The key in force at a tick.
@@ -288,12 +250,7 @@ impl Staff {
     }
 
     pub fn clef_at(&self, tick: Tick) -> Clef {
-        self.clefs
-            .iter()
-            .filter(|c| c.tick <= tick)
-            .max_by_key(|c| c.tick)
-            .map(|c| c.clef)
-            .unwrap_or(Clef::TREBLE)
+        self.clefs.iter().filter(|c| c.tick <= tick).max_by_key(|c| c.tick).map(|c| c.clef).unwrap_or(Clef::TREBLE)
     }
 }
 
@@ -336,16 +293,8 @@ mod tests {
     fn measure_starts_follow_the_meter_map() {
         let mut p = Project::new_piano("");
         assert_eq!(p.measure_starts(5 * Q)[..3], [0, 4 * Q, 8 * Q]);
-        p.meter_map.push(MeterChange {
-            measure: 1,
-            numerator: 3,
-            denominator: 4,
-        });
-        p.meter_map.push(MeterChange {
-            measure: 2,
-            numerator: 6,
-            denominator: 8,
-        });
+        p.meter_map.push(MeterChange { measure: 1, numerator: 3, denominator: 4 });
+        p.meter_map.push(MeterChange { measure: 2, numerator: 6, denominator: 8 });
         let s = p.measure_starts(12 * Q);
         assert_eq!(s[..5], [0, 4 * Q, 7 * Q, 10 * Q, 13 * Q]);
         assert!(*s.last().unwrap() > 12 * Q);
@@ -354,10 +303,7 @@ mod tests {
     #[test]
     fn key_lookup_by_measure() {
         let mut p = Project::new_piano("");
-        p.key_map.push(KeyChange {
-            measure: 2,
-            key: KeySig::new(-1),
-        });
+        p.key_map.push(KeyChange { measure: 2, key: KeySig::new(-1) });
         assert_eq!(p.key_at(0).fifths, 0);
         assert_eq!(p.key_at(8 * Q - 1).fifths, 0);
         assert_eq!(p.key_at(8 * Q).fifths, -1);

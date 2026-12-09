@@ -29,35 +29,15 @@ impl StaffInputs {
         let ottavas = staff
             .ottavas
             .iter()
-            .map(|o| pitch_resolver::OttavaSpan {
-                kind: o.kind,
-                start: o.start,
-                end: o.end,
-            })
+            .map(|o| pitch_resolver::OttavaSpan { kind: o.kind, start: o.start, end: o.end })
             .collect();
-        let transposition = project
-            .track_of_staff(staff.id)
-            .map(|t| t.transposition)
-            .unwrap_or(0);
+        let transposition = project.track_of_staff(staff.id).map(|t| t.transposition).unwrap_or(0);
         let notes = staff
             .notes
             .iter()
-            .map(|n| NoteIn {
-                id: n.id,
-                start: n.start,
-                len: n.len,
-                spelling: n.spelling,
-                tie_forward: n.tie_forward,
-            })
+            .map(|n| NoteIn { id: n.id, start: n.start, len: n.len, spelling: n.spelling, tie_forward: n.tie_forward })
             .collect();
-        StaffInputs {
-            notes,
-            measure_starts,
-            keys,
-            clefs,
-            ottavas,
-            transposition,
-        }
+        StaffInputs { notes, measure_starts, keys, clefs, ottavas, transposition }
     }
 
     pub fn context(&self) -> StaffContext<'_> {
@@ -77,19 +57,12 @@ impl StaffInputs {
 
 /// Resolved pitches of every note on a staff, by note id.
 pub fn resolve_staff_by_id(project: &Project, staff: &Staff) -> HashMap<Id, Resolved> {
-    StaffInputs::build(project, staff)
-        .resolve()
-        .into_iter()
-        .map(|r| (r.id, r))
-        .collect()
+    StaffInputs::build(project, staff).resolve().into_iter().map(|r| (r.id, r)).collect()
 }
 
 /// Resolved pitches of every note in the project, by note id.
 pub fn resolve_all(project: &Project) -> HashMap<Id, Resolved> {
-    project
-        .staves()
-        .flat_map(|s| resolve_staff_by_id(project, s))
-        .collect()
+    project.staves().flat_map(|s| resolve_staff_by_id(project, s)).collect()
 }
 
 /// Resolves a single note.
@@ -112,19 +85,10 @@ pub fn explain(project: &Project, id: Id) -> Option<String> {
     Some(match r.source {
         Source::Written => format!("Written {sym} on this note."),
         Source::Carried { from } => {
-            let at = project
-                .note(from)
-                .map(|n| format!(" ({})", n.spelling.name()))
-                .unwrap_or_default();
-            format!(
-                "{} from the accidental earlier in this bar{at}.",
-                capitalise(sym)
-            )
+            let at = project.note(from).map(|n| format!(" ({})", n.spelling.name())).unwrap_or_default();
+            format!("{} from the accidental earlier in this bar{at}.", capitalise(sym))
         }
-        Source::Tied { .. } => format!(
-            "{} kept from the tied note before the barline.",
-            capitalise(sym)
-        ),
+        Source::Tied { .. } => format!("{} kept from the tied note before the barline.", capitalise(sym)),
         Source::KeySignature => format!("{} from the key signature.", capitalise(sym)),
         Source::Natural => "Natural: no accidental, and the key signature does not apply.".into(),
     })
@@ -132,7 +96,5 @@ pub fn explain(project: &Project, id: Id) -> Option<String> {
 
 fn capitalise(s: &str) -> String {
     let mut c = s.chars();
-    c.next()
-        .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
-        .unwrap_or_default()
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }

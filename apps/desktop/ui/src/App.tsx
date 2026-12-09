@@ -1,17 +1,36 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { PRESETS, presetForKey, type PresetId } from "./presets";
+import { score, type Command, type Inspection, type Reply } from "./api";
 import { AudioPanel } from "./AudioPanel";
 import { describeStatus, engine, type EngineStatus, type Opened } from "./engine";
+import { Inspector, prettyPitch } from "./Inspector";
+import { findCommand, shortcutOf, stepKeyOf, type CommandSpec } from "./keymap";
+import { Palette } from "./Palette";
+import { PRESETS, presetForKey, type PresetId } from "./presets";
 import { EditView } from "./views/edit/EditView";
 import { LayersPanel } from "./views/edit/LayersPanel";
-import { loadView, openExample } from "./views/edit/source";
-import { DEFAULT_LAYERS, type Layer, type NoteView, type ScoreView } from "./views/edit/types";
+import { DEFAULT_LAYERS, type Layer, type NoteView } from "./views/edit/types";
 
 interface AppInfo {
   version: string;
   protocol: number;
 }
+
+/** Typed commands the core understands (crates/score-model/src/text_command.rs HELP). */
+const TEXT_HELP: [string, string][] = [
+  ["key Eb · key F#m · key 2b", "Key signature from this bar"],
+  ["time 3/4", "Time signature from this bar"],
+  ["tempo 96", "Tempo from here"],
+  ["velocity 90", "Velocity of the selected notes"],
+  ["transpose -2", "Move the selected notes by semitones"],
+  ["octave up · octave down", "Move the selected notes by an octave"],
+  ["length 1/8 · length 3/8", "Length of the selected notes"],
+  ["title Night song", "Title of the score"],
+];
+
+const ACC_SYMBOL: Record<string, string> = { "#": "♯", b: "♭", n: "♮", x: "𝄪", bb: "𝄫" };
+
+const DURATION_NAMES: Record<number, string> = { 120: "32nd", 240: "16th", 480: "eighth", 960: "quarter", 1920: "half", 3840: "whole" };
 
 export function App() {
   const [preset, setPreset] = useState<PresetId>("edit");
@@ -19,17 +38,39 @@ export function App() {
   const [status, setStatus] = useState<EngineStatus | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [audioOpen, setAudioOpen] = useState(false);
-  const [view, setView] = useState<ScoreView | null>(null);
+  const [reply, setReply] = useState<Reply | null>(null);
   const [layers, setLayers] = useState<Layer[]>(DEFAULT_LAYERS);
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [grid, setGrid] = useState("1/8");
-  const [error, setError] = useState<string | null>(null);
+  const [grid, setGrid] = useState({ label: "1/8", step: 480 });
+  const [message, setMessage] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [inspection, setInspection] = useState<Inspection | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const scrollTick = useRef(0);
+
+  const view = reply?.view ?? null;
+  const step = reply?.step ?? null;
+
+  /** Takes a reply from the core: new view, new selection, any message. */
+  const take = useCallback((r: Reply | null) => {
+    if (!r) return;
+    setReply(r);
+    setSelected(new Set(r.select));
+    setMessage(r.message);
+  }, []);
+
+  const fail = (e: unknown) => setMessage(String(e));
 
   useEffect(() => {
-    loadView()
-      .then(setView)
-      .catch((e) => setError(String(e)));
-  }, []);
+    score.view().then(take).catch(fail);
+  }, [take]);
+
+  // Messages fade after a few seconds.
+  useEffect(() => {
+    if (!message) return;
+    const t = window.setTimeout(() => setMessage(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [message]);
 
   // The engine starts in the background; poll its state for the status bar.
   useEffect(() => {
@@ -50,21 +91,160 @@ export function App() {
   useEffect(() => {
     invoke<AppInfo>("app_info")
       .then(setInfo)
-      .catch(() => setInfo(null)); // plain browser (pnpm dev without Tauri)
+      .catch(() => setInfo(null));
   }, []);
+
+  // The Inspector follows a single selected note.
+  useEffect(() => {
+    if (selected.size !== 1) {
+      setInspection(null);
+      return;
+    }
+    let alive = true;
+    score
+      .inspect([...selected][0])
+      .then((i) => alive && setInspection(i))
+      .catch(() => alive && setInspection(null));
+    return () => {
+      alive = false;
+    };
+  }, [selected, reply]);
+
+  const notesById = useMemo(() => {
+    const m = new Map<number, NoteView>();
+    view?.staves.forEach((s) => s.notes.forEach((n) => m.set(n.id, n)));
+    return m;
+  }, [view]);
+
+  const ids = () => [...selected];
+  const exec = useCallback((c: Command) => score.execute(c, [...selected]).then(take).catch(fail), [selected, take]);
+  const has = () => selected.size > 0;
+
+  /** Where step input starts: after the selected note, or at the left edge of the view. */
+  const startStep = () => {
+    const first = [...selected].map((id) => notesById.get(id)).find(Boolean);
+    const staff = first ? view?.staves.find((s) => s.notes.some((n) => n.id === first.id))?.id : view?.staves[0]?.id;
+    if (staff === undefined) return;
+    score
+      .stepStart(staff, first ? first.t + first.len : scrollTick.current)
+      .then(take)
+      .catch(fail);
+  };
+
+  const save = (ask: boolean) =>
+    score
+      .save(ask)
+      .then((name) => {
+        if (name) {
+          setFileName(name);
+          setMessage(`Saved ${name}`);
+          score.view().then((r) => setReply({ ...r, select: [...selected] }));
+        }
+      })
+      .catch(fail);
+
+  const commands: CommandSpec[] = [
+    { id: "palette", label: "Command palette", keys: ["Ctrl+K"], run: () => setPaletteOpen(true) },
+    { id: "undo", label: "Undo", keys: ["Ctrl+Z"], run: () => score.undo().then(take).catch(fail) },
+    { id: "redo", label: "Redo", keys: ["Ctrl+Shift+Z", "Ctrl+Y"], run: () => score.redo().then(take).catch(fail) },
+    { id: "step", label: "Step input (type notes)", keys: ["N"], run: startStep },
+    { id: "up", label: "Move up a line or space", keys: ["ArrowUp"], when: has, run: () => exec({ cmd: "moveRows", ids: ids(), rows: 1 }) },
+    { id: "down", label: "Move down a line or space", keys: ["ArrowDown"], when: has, run: () => exec({ cmd: "moveRows", ids: ids(), rows: -1 }) },
+    { id: "semiup", label: "Move up a semitone", keys: ["Alt+ArrowUp"], when: has, run: () => exec({ cmd: "moveSemitones", ids: ids(), semitones: 1 }) },
+    { id: "semidown", label: "Move down a semitone", keys: ["Alt+ArrowDown"], when: has, run: () => exec({ cmd: "moveSemitones", ids: ids(), semitones: -1 }) },
+    { id: "octup", label: "Move up an octave", keys: ["Ctrl+ArrowUp"], when: has, run: () => exec({ cmd: "moveOctaves", ids: ids(), octaves: 1 }) },
+    { id: "octdown", label: "Move down an octave", keys: ["Ctrl+ArrowDown"], when: has, run: () => exec({ cmd: "moveOctaves", ids: ids(), octaves: -1 }) },
+    { id: "later", label: "Move later by the grid", keys: ["ArrowRight"], when: has, run: () => exec({ cmd: "moveTime", ids: ids(), ticks: grid.step }) },
+    { id: "earlier", label: "Move earlier by the grid", keys: ["ArrowLeft"], when: has, run: () => exec({ cmd: "moveTime", ids: ids(), ticks: -grid.step }) },
+    { id: "longer", label: "Make longer by the grid", keys: ["Shift+ArrowRight"], when: has, run: () => exec({ cmd: "changeLength", ids: ids(), by: grid.step }) },
+    { id: "shorter", label: "Make shorter by the grid", keys: ["Shift+ArrowLeft"], when: has, run: () => exec({ cmd: "changeLength", ids: ids(), by: -grid.step }) },
+    { id: "respell", label: "Respell (enharmonic flip)", keys: ["J"], when: has, run: () => exec({ cmd: "respell", ids: ids() }) },
+    { id: "sharp", label: "Sharp", keys: ["="], when: has, run: () => exec({ cmd: "setAccidental", ids: ids(), accidental: "#" }) },
+    { id: "flat", label: "Flat", keys: ["-"], when: has, run: () => exec({ cmd: "setAccidental", ids: ids(), accidental: "b" }) },
+    { id: "natural", label: "Natural", keys: ["0"], when: has, run: () => exec({ cmd: "setAccidental", ids: ids(), accidental: "n" }) },
+    { id: "noacc", label: "Remove written accidental", keys: ["Shift+0"], when: has, run: () => exec({ cmd: "setAccidental", ids: ids(), accidental: null }) },
+    {
+      id: "tie",
+      label: "Tie to the next note",
+      keys: ["T"],
+      when: has,
+      run: () => exec({ cmd: "setTie", ids: ids(), tie: !ids().every((id) => notesById.get(id)?.tie) }),
+    },
+    {
+      id: "courtesy",
+      label: "Courtesy accidental",
+      keys: ["Shift+C"],
+      when: has,
+      run: () => exec({ cmd: "setCourtesy", ids: ids(), courtesy: !ids().every((id) => notesById.get(id)?.courtesy) }),
+    },
+    { id: "delete", label: "Delete", keys: ["Delete", "Backspace"], when: has, run: () => exec({ cmd: "deleteNotes", ids: ids() }) },
+    {
+      id: "all",
+      label: "Select all",
+      keys: ["Ctrl+A"],
+      run: () => setSelected(new Set(view?.staves.flatMap((s) => s.notes.map((n) => n.id)) ?? [])),
+    },
+    { id: "none", label: "Select nothing", keys: ["Escape"], run: () => setSelected(new Set()) },
+    { id: "save", label: "Save", keys: ["Ctrl+S"], run: () => save(false) },
+    { id: "saveas", label: "Save as…", keys: ["Ctrl+Shift+S"], run: () => save(true) },
+    {
+      id: "open",
+      label: "Open…",
+      keys: ["Ctrl+O"],
+      run: () =>
+        score
+          .open()
+          .then((r) => {
+            if (r) {
+              take(r);
+              setFileName(null);
+            }
+          })
+          .catch(fail),
+    },
+    { id: "ex-sketch", label: "Open example: sketch", keys: [], run: () => score.openExample("sketch").then(take).catch(fail) },
+    { id: "ex-stress", label: "Open example: 1,000 bars", keys: [], run: () => score.openExample("stress").then(take).catch(fail) },
+    { id: "ex-empty", label: "New empty score", keys: [], run: () => score.openExample("empty").then(take).catch(fail) },
+    { id: "audio", label: "Audio output and test tone", keys: [], run: () => setAudioOpen(true) },
+  ];
+  const commandsRef = useRef(commands);
+  commandsRef.current = commands;
+  const stepRef = useRef(step);
+  stepRef.current = step;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
       const p = presetForKey(e.key);
       if (p) {
         e.preventDefault();
         setPreset(p.id);
+        return;
       }
-      if (e.key === "Escape") setSelected(new Set());
+      const s = shortcutOf(e);
+      // Step input takes letters, durations and arrows; Escape or N ends it.
+      if (stepRef.current) {
+        if (s === "Escape" || s === "N") {
+          e.preventDefault();
+          score.stepStop().then(take).catch(fail);
+          return;
+        }
+        const k = stepKeyOf(e);
+        if (k) {
+          e.preventDefault();
+          score.stepKey(k).then(take).catch(fail);
+          return;
+        }
+      }
+      const c = findCommand(commandsRef.current, s);
+      if (c) {
+        e.preventDefault();
+        c.run();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [take]);
 
   const onSelect = useCallback((id: number | null, additive: boolean) => {
     setSelected((prev) => {
@@ -76,11 +256,10 @@ export function App() {
     });
   }, []);
 
-  const notesById = useMemo(() => {
-    const m = new Map<number, NoteView>();
-    view?.staves.forEach((s) => s.notes.forEach((n) => m.set(n.id, n)));
-    return m;
-  }, [view]);
+  const onGrid = useCallback((label: string, stepTicks: number) => setGrid({ label, step: stepTicks }), []);
+  const onScroll = useCallback((t: number) => {
+    scrollTick.current = t;
+  }, []);
 
   const selectionText = useMemo(() => {
     if (selected.size === 0) return "Nothing selected";
@@ -89,19 +268,22 @@ export function App() {
     return n ? `${n.name} · MIDI ${n.midi} · velocity ${n.vel} · ${n.len} ticks` : "1 note selected";
   }, [selected, notesById]);
 
-  const open = (name: "sketch" | "stress" | "empty") =>
-    openExample(name)
-      .then((v) => {
-        setView(v);
-        setSelected(new Set());
-      })
-      .catch((e) => setError(String(e)));
+  const stepText = step
+    ? `Step input · ${DURATION_NAMES[step.dotted ? (step.len * 2) / 3 : step.len] ?? `${step.len} ticks`}${step.dotted ? " dotted" : ""}${
+        step.accidental ? ` · next note ${ACC_SYMBOL[step.accidental] ?? step.accidental}` : ""
+      } · A–G notes, 2–7 lengths, Esc to stop`
+    : null;
+
+  const title = view ? fileName ?? `${view.title}.nishgrid` : "";
 
   return (
     <div className="app">
       <header className="header">
         <h1 className="title">GridScore</h1>
-        <span className="file">{view ? `${view.title}.nishgrid` : ""}</span>
+        <span className="file">
+          {title}
+          {reply?.dirty ? " ·" : ""}
+        </span>
         <nav className="presets" aria-label="Layout presets">
           {PRESETS.map((p) => (
             <button key={p.id} type="button" className="preset" aria-pressed={preset === p.id} onClick={() => setPreset(p.id)}>
@@ -111,36 +293,47 @@ export function App() {
           ))}
         </nav>
         <span className="spacer" />
-        <div className="examples" aria-label="Example scores">
-          <button type="button" className="ghost" onClick={() => open("sketch")}>
-            Sketch
-          </button>
-          <button type="button" className="ghost" onClick={() => open("stress")}>
-            1,000 bars
-          </button>
-          <button type="button" className="ghost" onClick={() => open("empty")}>
-            Empty
-          </button>
-        </div>
+        <button type="button" className="command-button" onClick={() => setPaletteOpen(true)}>
+          Run a command <span className="kbd">Ctrl K</span>
+        </button>
       </header>
       <div className="workspace">
         <main className="stage">
           {view ? (
-            <EditView view={view} layers={layers} selected={selected} onSelect={onSelect} onGrid={setGrid} />
+            <EditView
+              view={view}
+              layers={layers}
+              selected={selected}
+              step={step}
+              onSelect={onSelect}
+              onEdit={exec}
+              onCaret={(staff, tick) => score.stepStart(staff, tick).then(take).catch(fail)}
+              onGrid={onGrid}
+              onScroll={onScroll}
+            />
           ) : (
-            <p className="stage-note">{error ?? "Loading the score…"}</p>
+            <p className="stage-note">{message ?? "Loading the score…"}</p>
           )}
         </main>
         <aside className="side">
+          <Inspector note={inspection} count={selected.size} onRespell={() => exec({ cmd: "respell", ids: ids() })} />
           <LayersPanel layers={layers} onChange={setLayers} />
         </aside>
       </div>
+      {paletteOpen && (
+        <Palette
+          commands={commands}
+          textHelp={TEXT_HELP}
+          onText={(line) => score.text(line, ids(), scrollTick.current).then(take).catch(fail)}
+          onClose={() => setPaletteOpen(false)}
+        />
+      )}
       {audioOpen && <AudioPanel opened={opened} onOpened={setOpened} onClose={() => setAudioOpen(false)} />}
       <footer className="status">
-        <span>{selectionText}</span>
-        <span>Grid {grid}</span>
+        <span className={step ? "status-step" : undefined}>{stepText ?? selectionText}</span>
+        <span>Grid {grid.label} · Ctrl while dragging turns snap off</span>
         <span className="spacer" />
-        <span className="hint">Hover a beat to reveal actual timing · hold S for the whole view · Ctrl + scroll to zoom</span>
+        {message && <span className="status-message">{message}</span>}
         {status?.state === "failed" && (
           <button type="button" className="status-button" onClick={() => engine.start().then(setStatus)}>
             Restart engine

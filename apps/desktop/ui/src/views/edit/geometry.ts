@@ -10,7 +10,8 @@ export const GUTTER = 164;
 
 /** Gutter width for a key signature with this many accidentals. */
 export function gutterFor(keyAccidentals: number): number {
-  return Math.max(GUTTER, 96 + 22 * keyAccidentals + 52);
+  // Key signature starts at x = 86, 22 px per accidental, then the time signature and some room.
+  return Math.max(GUTTER, 142 + 22 * keyAccidentals);
 }
 /** Distance between the middle lines of two staves in a grand staff (middle C meets in between). */
 export const STAFF_GAP = 12 * ROW;

@@ -9,10 +9,7 @@ const Q: Tick = TICKS_PER_QUARTER;
 /// a carried sharp, a key-signature sharp, a flat and a natural, and played offsets on every note.
 pub fn canvas_sketch() -> Project {
     let mut p = Project::new_piano("Untitled sketch");
-    p.key_map = vec![KeyChange {
-        measure: 0,
-        key: KeySig::new(1),
-    }];
+    p.key_map = vec![KeyChange { measure: 0, key: KeySig::new(1) }];
     p.tempo_map = vec![TempoPoint { tick: 0, bpm: 96.0 }];
     // (pitch, start in beats, length in beats, velocity, played start offset in ticks)
     let treble: [(&str, f64, f64, u8, i64); 14] = [
@@ -51,10 +48,7 @@ pub fn canvas_sketch() -> Project {
                 parse_spelling(pitch).expect("valid pitch"),
             );
             n.velocity = velocity;
-            n.played = Some(PlayedOffset {
-                start: offset,
-                len: 0,
-            });
+            n.played = Some(PlayedOffset { start: offset, len: 0 });
             p.staff_mut(staff).expect("grand staff").notes.push(n);
         }
         p.staff_mut(staff).expect("grand staff").sort_notes();
@@ -66,10 +60,7 @@ pub fn canvas_sketch() -> Project {
 /// the right hand (with accidentals) and quarter notes in the left.
 pub fn stress(measures: usize) -> Project {
     let mut p = Project::new_piano("Stress test");
-    p.key_map = vec![KeyChange {
-        measure: 0,
-        key: KeySig::new(-3),
-    }];
+    p.key_map = vec![KeyChange { measure: 0, key: KeySig::new(-3) }];
     let right = ["C5", "D5", "Eb5", "F5", "G5", "An5", "Bn5", "C6"];
     let left = ["C3", "G2", "Ab2", "G2"];
     let mut treble = Vec::with_capacity(measures * 8);
@@ -78,24 +69,15 @@ pub fn stress(measures: usize) -> Project {
         for (i, pitch) in right.iter().enumerate() {
             let id = p.next_id;
             p.next_id += 1;
-            let mut n = Note::new(
-                id,
-                m * 4 * Q + i as Tick * Q / 2,
-                Q / 2,
-                parse_spelling(pitch).expect("valid pitch"),
-            );
+            let mut n =
+                Note::new(id, m * 4 * Q + i as Tick * Q / 2, Q / 2, parse_spelling(pitch).expect("valid pitch"));
             n.velocity = 60 + (i as u8 * 7) % 40;
             treble.push(n);
         }
         for (i, pitch) in left.iter().enumerate() {
             let id = p.next_id;
             p.next_id += 1;
-            bass.push(Note::new(
-                id,
-                m * 4 * Q + i as Tick * Q,
-                Q,
-                parse_spelling(pitch).expect("valid pitch"),
-            ));
+            bass.push(Note::new(id, m * 4 * Q + i as Tick * Q, Q, parse_spelling(pitch).expect("valid pitch")));
         }
     }
     p.staff_mut(2).expect("treble").notes = treble;
