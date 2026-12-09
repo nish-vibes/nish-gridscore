@@ -1,0 +1,18 @@
+/* GridScore additions on top of JAMM Lux (JAMM Lux has no desktop or score tokens). */
+:root {
+  /* The MIDI bar: one soft orange, kept apart from --accent so the single main action stays the strongest orange. */
+  --gs-midi-bar: #ffb985;
+  --gs-staff-line: rgba(250, 248, 246, 0.55);
+  --gs-grid-bar: rgba(250, 248, 246, 0.55);
+  --gs-grid-beat: rgba(250, 248, 246, 0.32);
+  --gs-grid-eighth: rgba(250, 248, 246, 0.2);
+  --gs-grid-fine: rgba(250, 248, 246, 0.13);
+
+  --font-display: "Urbanist Variable", var(--font-display-family);
+  --font-text: "Manrope Variable", var(--font-text-family);
+}
+
+@font-face {
+  font-family: "Bravura";
+  src: url("/fonts/Bravura-subset.woff") format("woff");
+}

@@ -1,0 +1,21 @@
+[package]
+name = "gridscore"
+description = "NiSH GridScore desktop app"
+version = "0.0.1"
+edition = "2021"
+publish = false
+
+# Kept as its own workspace so the core crates build and test without the Tauri toolchain.
+[workspace]
+
+[lib]
+name = "gridscore_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+ipc = { path = "../crates/ipc" }

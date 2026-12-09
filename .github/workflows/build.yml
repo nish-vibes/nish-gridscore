@@ -16,9 +16,42 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
-# Added in later pieces of Phase 0, each with its own job:
-#   ui      pnpm install, Vitest
-#   engine  CMake build of the JUCE sidecar
-#   bundle  Tauri NSIS installer, per-user install (no admin rights);
-#           upload the test build with actions/upload-artifact and `retention-days: 7`
+  ui:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm run tokens:check
+      - run: pnpm --filter ui typecheck
+      - run: pnpm --filter ui test
+
+  bundle:
+    needs: [rust, ui]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      # NSIS installer, per-user install (no admin rights): see bundle.windows.nsis in tauri.conf.json
+      - run: pnpm tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gridscore-installer
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          retention-days: 7
+
+# No pnpm-lock.yaml yet (no network where this was written). Once one is committed,
+# switch to plain `pnpm install` and add `cache: pnpm` to setup-node.
+#
+# Added in later pieces of Phase 0:
+#   engine    CMake build of the JUCE sidecar, bundled with the installer
 #   licences  cargo-deny against the allowed list in THIRD-PARTY-NOTICES.md

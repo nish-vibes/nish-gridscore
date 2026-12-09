@@ -1,0 +1,125 @@
+@import "./theme/tokens.css";
+@import "./theme/gridscore.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--surface-base);
+  color: var(--text-primary);
+  font: var(--type-body-small-weight) var(--type-body-small-size) / var(--type-body-small-line) var(--font-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 60px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.title {
+  margin: 0;
+  font: 700 20px / 24px var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.file {
+  color: var(--text-tertiary);
+  font: 500 13px / 18px var(--font-text);
+}
+
+.presets {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.preset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font: 600 13px / 18px var(--font-text);
+  cursor: pointer;
+}
+
+.preset[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--text-on-accent);
+}
+
+.kbd {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface-overlay);
+  color: var(--text-secondary);
+  font: 700 11px / 14px var(--font-text);
+}
+
+.preset[aria-pressed="true"] .kbd {
+  background: rgba(13, 13, 13, 0.12);
+  color: var(--text-on-accent);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.stage {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-8);
+}
+
+.stage-note {
+  max-width: 420px;
+  color: var(--text-secondary);
+  font: var(--type-body-weight) var(--type-body-size) / var(--type-body-line) var(--font-text);
+}
+
+.label {
+  color: var(--text-label);
+  font: var(--type-label-weight) var(--type-label-size) / var(--type-label-line) var(--font-text);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 32px;
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--line-subtle);
+  color: var(--text-secondary);
+  font: 500 12px / 16px var(--font-text);
+}

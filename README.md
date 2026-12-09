@@ -2,22 +2,28 @@
 
 Windows desktop score editor with a MIDI-edit overlay drawn on the staff. Project files use the `.nishgrid` extension.
 
-Status: Phase 0 (Foundation), piece 1. The architecture doc and build plan are the source of truth.
+Status: Phase 0 (Foundation), piece 2. The architecture doc and build plan are the source of truth.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
 | `crates/ipc` | The messages between the app and the audio engine, and the frame format |
+| `ui` | React and TypeScript front end with the JAMM Lux theme (`scripts/gen-tokens.mjs` turns the tokens JSON into CSS) |
+| `src-tauri` | Tauri 2 shell (Rust); its own Cargo workspace so the core crates build without it |
 | `assets/fonts/bravura` | Bravura music font (subset) and its licence |
 | `.github/workflows/build.yml` | CI on `windows-latest` |
 
-Coming in the next pieces of Phase 0: the Tauri 2 shell with the JAMM Lux theme (`ui`, `src-tauri`), the JUCE audio engine (`engine`), the installer.
+Coming in the next pieces of Phase 0: the JUCE audio engine (`engine`), the sidecar link and the ASIO test tone.
 
 ## Develop
 
 ```
 cargo test --workspace
+pnpm install
+pnpm tokens:check
+pnpm --filter ui test
+pnpm tauri dev
 ```
 
 ## Licence

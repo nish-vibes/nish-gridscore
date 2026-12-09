@@ -1,0 +1,556 @@
+{
+ "name": "JAMM Lux",
+ "version": 1,
+ "color": {
+  "themes": [
+   {
+    "id": "dark",
+    "name": "Dark"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "ink-950",
+    "value": {
+     "dark": "#0D0D0D"
+    },
+    "usage": "Primitive. The ground: app background, text on orange and light selected fills."
+   },
+   {
+    "name": "ink-900",
+    "value": {
+     "dark": "#1A1A1A"
+    },
+    "usage": "Primitive. Raised surface."
+   },
+   {
+    "name": "ink-800",
+    "value": {
+     "dark": "#262626"
+    },
+    "usage": "Primitive. Overlay surface."
+   },
+   {
+    "name": "white",
+    "value": {
+     "dark": "#FAF8F6"
+    },
+    "usage": "Primitive. Warm near-white for text. Never pure white."
+   },
+   {
+    "name": "light-200",
+    "value": {
+     "dark": "#FAF8F6"
+    },
+    "usage": "Primitive. Labels and selected fills. Replaces peach."
+   },
+   {
+    "name": "navy-900",
+    "value": {
+     "dark": "#01204E"
+    },
+    "usage": "Primitive. Added by the client. No role assigned yet."
+   },
+   {
+    "name": "sky-400",
+    "value": {
+     "dark": "#4AAAD0"
+    },
+    "usage": "Primitive. Added by the client. No role assigned yet."
+   },
+   {
+    "name": "orange-400",
+    "value": {
+     "dark": "#FF9C60"
+    },
+    "usage": "Primitive. Hover of the main action."
+   },
+   {
+    "name": "orange-500",
+    "value": {
+     "dark": "#FE8B48"
+    },
+    "usage": "Primitive. JAMM Orange. The one action that matters on a screen."
+   },
+   {
+    "name": "orange-600",
+    "value": {
+     "dark": "#E8763A"
+    },
+    "usage": "Primitive. Pressed state of the main action."
+   },
+   {
+    "name": "coral-400",
+    "value": {
+     "dark": "#FF7A7A"
+    },
+    "usage": "Primitive. Cancelled state only."
+   },
+   {
+    "name": "blue-300",
+    "value": {
+     "dark": "#8FB0FF"
+    },
+    "usage": "Primitive. Info, postponed, and the You dot on the map."
+   },
+   {
+    "name": "ember-950",
+    "value": {
+     "dark": "#2A1206"
+    },
+    "usage": "Primitive. Photo placeholder while an image loads."
+   },
+   {
+    "name": "surface-base",
+    "value": {
+     "dark": "{ink-950}"
+    },
+    "usage": "App background. Everything starts on ink."
+   },
+   {
+    "name": "surface-raised",
+    "value": {
+     "dark": "{ink-900}"
+    },
+    "usage": "Rows, sheets, inputs, the solid version of a panel."
+   },
+   {
+    "name": "surface-overlay",
+    "value": {
+     "dark": "{ink-800}"
+    },
+    "usage": "Menus, pressed rows, raised controls inside a sheet."
+   },
+   {
+    "name": "glass-smoke",
+    "value": {
+     "dark": "rgba(13, 13, 13, 0.64)"
+    },
+    "usage": "Glass panels, chips and the tab bar, over photos only, with blur 40 and saturate 140%. Solid surfaces everywhere else."
+   },
+   {
+    "name": "scrim-top",
+    "value": {
+     "dark": "rgba(13, 13, 13, 0.35)"
+    },
+    "usage": "Top of a photo, fading to clear at 22%. Keeps the progress bar and Tonight chip readable."
+   },
+   {
+    "name": "scrim-bottom",
+    "value": {
+     "dark": "rgba(13, 13, 13, 0.55)"
+    },
+    "usage": "Bottom of a photo, from clear at 55%. Sits under the glass panel."
+   },
+   {
+    "name": "text-primary",
+    "value": {
+     "dark": "{white}"
+    },
+    "usage": "Names, numerals, body on any surface and on glass."
+   },
+   {
+    "name": "text-secondary",
+    "value": {
+     "dark": "rgba(250, 248, 246, 0.86)"
+    },
+    "usage": "Genre and town, supporting lines. Passes on glass."
+   },
+   {
+    "name": "text-tertiary",
+    "value": {
+     "dark": "rgba(250, 248, 246, 0.7)"
+    },
+    "usage": "Timestamps and hints on SOLID surfaces only. Fails on glass: never put it over a photo."
+   },
+   {
+    "name": "text-label",
+    "value": {
+     "dark": "{light-200}"
+    },
+    "usage": "Uppercase labels (Doors, Distance, Entry) and selected tab text. Never clickable on its own."
+   },
+   {
+    "name": "text-on-accent",
+    "value": {
+     "dark": "{ink-950}"
+    },
+    "usage": "Text and icons on orange and on light selected fills."
+   },
+   {
+    "name": "line-subtle",
+    "value": {
+     "dark": "rgba(250, 248, 246, 0.12)"
+    },
+    "usage": "Dividers inside panels and between rows."
+   },
+   {
+    "name": "line-control",
+    "value": {
+     "dark": "rgba(250, 248, 246, 0.4)"
+    },
+    "usage": "Outlines of secondary buttons, inputs and checkboxes (3:1 as a boundary)."
+   },
+   {
+    "name": "accent",
+    "value": {
+     "dark": "{orange-500}"
+    },
+    "usage": "The main action, gig pins, the live dot, the focus ring. One filled orange action per screen."
+   },
+   {
+    "name": "accent-hover",
+    "value": {
+     "dark": "{orange-400}"
+    },
+    "usage": "Hover of accent fills."
+   },
+   {
+    "name": "accent-pressed",
+    "value": {
+     "dark": "{orange-600}"
+    },
+    "usage": "Pressed accent fills."
+   },
+   {
+    "name": "selected",
+    "value": {
+     "dark": "{light-200}"
+    },
+    "usage": "Fill of a selected chip, tab pill or segment. Light means selected, orange means act."
+   },
+   {
+    "name": "focus-ring",
+    "value": {
+     "dark": "{orange-500}"
+    },
+    "usage": "2px keyboard focus ring, offset 2px, on every interactive element."
+   },
+   {
+    "name": "state-cancelled",
+    "value": {
+     "dark": "{coral-400}"
+    },
+    "usage": "Cancelled gigs. Always with an icon and the word, never colour alone."
+   },
+   {
+    "name": "state-info",
+    "value": {
+     "dark": "{blue-300}"
+    },
+    "usage": "Postponed, notices, the You dot."
+   },
+   {
+    "name": "state-disabled-fill",
+    "value": {
+     "dark": "rgba(250, 248, 246, 0.12)"
+    },
+    "usage": "Disabled control fill."
+   },
+   {
+    "name": "state-disabled-text",
+    "value": {
+     "dark": "rgba(250, 248, 246, 0.45)"
+    },
+    "usage": "Disabled text. Exempt from AA but kept at 3:1 or more."
+   },
+   {
+    "name": "control-soft",
+    "value": {
+     "dark": "rgba(250, 248, 246, 0.14)"
+    },
+    "usage": "Round icon buttons on glass or photos (Undo, Share, Play)."
+   }
+  ]
+ },
+ "type": {
+  "fonts": [],
+  "families": {
+   "display": "Urbanist, \"Manrope\", system-ui, sans-serif",
+   "text": "Manrope, system-ui, -apple-system, sans-serif"
+  },
+  "groups": [
+   {
+    "name": "Display",
+    "family": "display",
+    "styles": [
+     {
+      "name": "display-name",
+      "fontSize": "44px",
+      "lineHeight": "44px",
+      "fontWeight": 700,
+      "letterSpacing": "-0.025em",
+      "sample": "Kallt Ljus",
+      "usage": "Artist name on the event card. One per card."
+     },
+     {
+      "name": "numeral-l",
+      "fontSize": "44px",
+      "lineHeight": "44px",
+      "fontWeight": 300,
+      "letterSpacing": "-0.02em",
+      "sample": "20:00",
+      "usage": "Hero numbers: doors time on the gig page. Use tabular numerals."
+     },
+     {
+      "name": "title-screen",
+      "fontSize": "28px",
+      "lineHeight": "32px",
+      "fontWeight": 700,
+      "letterSpacing": "-0.02em",
+      "sample": "Saved gigs",
+      "usage": "Screen titles."
+     },
+     {
+      "name": "numeral-m",
+      "fontSize": "26px",
+      "lineHeight": "28px",
+      "fontWeight": 300,
+      "letterSpacing": "-0.02em",
+      "sample": "2.4 km",
+      "usage": "Facts in the event panel: doors, distance, entry."
+     }
+    ]
+   },
+   {
+    "name": "Text",
+    "family": "text",
+    "styles": [
+     {
+      "name": "body-strong",
+      "fontSize": "17px",
+      "lineHeight": "24px",
+      "fontWeight": 600,
+      "sample": "Storgatan 12, Ume\u00e5",
+      "usage": "Row titles, venue names."
+     },
+     {
+      "name": "body",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 500,
+      "sample": "Doors at eight.",
+      "usage": "Running text."
+     },
+     {
+      "name": "body-small",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 500,
+      "sample": "Support from 20:45",
+      "usage": "Secondary lines, helper text."
+     },
+     {
+      "name": "caption",
+      "fontSize": "13px",
+      "lineHeight": "18px",
+      "fontWeight": 500,
+      "sample": "Post-punk \u00b7 Skellefte\u00e5",
+      "usage": "Chips, meta lines, toasts."
+     },
+     {
+      "name": "label",
+      "fontSize": "11px",
+      "lineHeight": "14px",
+      "fontWeight": 700,
+      "letterSpacing": "0.1em",
+      "sample": "DOORS",
+      "usage": "Uppercase labels in light. The smallest size allowed."
+     },
+     {
+      "name": "button",
+      "fontSize": "16px",
+      "lineHeight": "20px",
+      "fontWeight": 700,
+      "sample": "Save gig",
+      "usage": "Button labels."
+     }
+    ]
+   }
+  ]
+ },
+ "spacing": {
+  "tokens": [
+   {
+    "name": "space-1",
+    "value": "4px",
+    "usage": "Icon to text inside chips."
+   },
+   {
+    "name": "space-2",
+    "value": "8px",
+    "usage": "Gaps between chips and small controls."
+   },
+   {
+    "name": "space-3",
+    "value": "12px",
+    "usage": "Card inset around the glass panel; gaps in rows."
+   },
+   {
+    "name": "space-4",
+    "value": "16px",
+    "usage": "Divider padding, list gutters."
+   },
+   {
+    "name": "space-5",
+    "value": "20px",
+    "usage": "Panel internal gap, screen side margin on phones."
+   },
+   {
+    "name": "space-6",
+    "value": "24px",
+    "usage": "Panel padding."
+   },
+   {
+    "name": "space-8",
+    "value": "32px",
+    "usage": "Between sections."
+   },
+   {
+    "name": "space-10",
+    "value": "40px",
+    "usage": "Large section gaps."
+   },
+   {
+    "name": "space-12",
+    "value": "48px",
+    "usage": "Top of screens under the status bar."
+   },
+   {
+    "name": "space-16",
+    "value": "64px",
+    "usage": "Hero breathing room on tablet and web."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "radius-tag",
+    "value": "8px",
+    "usage": "Tags and small badges."
+   },
+   {
+    "name": "radius-thumb",
+    "value": "12px",
+    "usage": "Thumbnails in rows."
+   },
+   {
+    "name": "radius-panel",
+    "value": "20px",
+    "usage": "Glass panel inside a card (card 32 minus inset 12)."
+   },
+   {
+    "name": "radius-sheet",
+    "value": "24px",
+    "usage": "Bottom sheets, top corners."
+   },
+   {
+    "name": "radius-card",
+    "value": "32px",
+    "usage": "Event cards."
+   },
+   {
+    "name": "radius-pill",
+    "value": "999px",
+    "usage": "Buttons, chips, tab bar, round controls."
+   }
+  ]
+ },
+ "shadow": {
+  "tokens": [
+   {
+    "name": "shadow-card",
+    "value": "0 40px 100px rgba(13, 13, 13, 0.55)",
+    "usage": "Event cards and sheets only."
+   },
+   {
+    "name": "glass-edge",
+    "value": "inset 0 1px 0 rgba(250, 248, 246, 0.16), inset 0 0 0 1px rgba(250, 248, 246, 0.06)",
+    "usage": "Every glass surface: top highlight plus rim."
+   },
+   {
+    "name": "shadow-accent",
+    "value": "0 8px 24px rgba(254, 139, 72, 0.35)",
+    "usage": "Hover lift of the Activate radar launch button only."
+   }
+  ]
+ },
+ "size": {
+  "tokens": [
+   {
+    "name": "size-touch",
+    "value": "44px",
+    "usage": "Minimum touch target everywhere."
+   },
+   {
+    "name": "size-button-s",
+    "value": "44px",
+    "usage": "Small buttons, Undo and Share."
+   },
+   {
+    "name": "size-button-m",
+    "value": "52px",
+    "usage": "Default buttons, Later and Applaud."
+   },
+   {
+    "name": "size-button-l",
+    "value": "60px",
+    "usage": "Primary full-width buttons."
+   },
+   {
+    "name": "size-save",
+    "value": "68px",
+    "usage": "The Save button raised over the card."
+   },
+   {
+    "name": "size-icon-s",
+    "value": "16px",
+    "usage": "Icons in chips."
+   },
+   {
+    "name": "size-icon-m",
+    "value": "20px",
+    "usage": "Icons in rows and inputs."
+   },
+   {
+    "name": "size-icon-l",
+    "value": "24px",
+    "usage": "Tab bar and action icons."
+   },
+   {
+    "name": "size-pin",
+    "value": "32px",
+    "usage": "Map pin, resting."
+   },
+   {
+    "name": "size-pin-selected",
+    "value": "48px",
+    "usage": "Map pin, selected."
+   }
+  ]
+ },
+ "blur": {
+  "tokens": [
+   {
+    "name": "blur-glass",
+    "value": "40px",
+    "usage": "backdrop-filter blur for glass, with saturate(140%)."
+   }
+  ]
+ },
+ "opacity": {
+  "tokens": [
+   {
+    "name": "opacity-later",
+    "value": "0.45",
+    "usage": "Pins and cards for gigs later this week."
+   },
+   {
+    "name": "opacity-cancelled",
+    "value": "0.55",
+    "usage": "Cancelled rows, with strike-through and a chip."
+   }
+  ]
+ }
+}
