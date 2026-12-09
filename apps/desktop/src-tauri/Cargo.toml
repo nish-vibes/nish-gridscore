@@ -19,3 +19,5 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 ipc = { path = "../../../crates/ipc" }
+score-model = { path = "../../../crates/score-model" }
+layout-prop = { path = "../../../crates/layout-prop" }

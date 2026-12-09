@@ -233,3 +233,24 @@ fn a_thousand_measures_lay_out_quickly() {
         .unwrap();
     assert_eq!(a.midi, parse_spelling("An5").unwrap().midi_with(0));
 }
+
+/// The UI's browser preview and render tests use this file. Regenerate with
+/// `UPDATE_FIXTURES=1 cargo test -p layout-prop`.
+#[test]
+fn ui_fixture_is_current() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../apps/desktop/ui/src/views/edit/fixtures/sketch.view.json"
+    );
+    let text = layout(&canvas_sketch(), 8).to_json().to_pretty();
+    if std::env::var_os("UPDATE_FIXTURES").is_some() {
+        std::fs::write(path, &text).unwrap();
+    }
+    let current = std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
+    assert!(
+        current == text,
+        "UI fixture is out of date: run UPDATE_FIXTURES=1 cargo test -p layout-prop"
+    );
+}

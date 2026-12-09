@@ -93,11 +93,188 @@ body {
   flex: 1;
 }
 
+.workspace {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
 .stage {
   flex: 1;
-  display: grid;
-  place-items: center;
-  padding: var(--space-8);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage > .stage-note {
+  margin: auto;
+}
+
+.side {
+  flex: 0 0 300px;
+  padding: var(--space-4);
+  border-left: 1px solid var(--line-subtle);
+  overflow-y: auto;
+}
+
+.examples {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.edit-view {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.edit-canvas {
+  display: block;
+  cursor: default;
+  transition: opacity 0.15s;
+}
+
+.zoom-control {
+  position: absolute;
+  top: 2px;
+  right: var(--space-2);
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: var(--space-2);
+  background: var(--surface-base);
+}
+
+.zoom-button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--control-soft);
+  color: var(--text-primary);
+  font: 700 14px / 24px var(--font-text);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.zoom-control:hover .zoom-button,
+.zoom-control:focus-within .zoom-button {
+  opacity: 1;
+}
+
+.zoom-label {
+  min-width: 64px;
+  text-align: center;
+  color: var(--text-secondary);
+  font: 600 12px / 16px var(--font-text);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.panel-hint {
+  color: var(--text-tertiary);
+  font: 500 12px / 16px var(--font-text);
+}
+
+.layers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.layer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border-radius: var(--radius-thumb);
+}
+
+.layer:hover {
+  background: var(--surface-raised);
+}
+
+.layer.dragging {
+  background: var(--surface-overlay);
+}
+
+.handle {
+  width: 16px;
+  color: var(--text-tertiary);
+  letter-spacing: -2px;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.2s;
+  user-select: none;
+}
+
+.layer:hover .handle,
+.handle:focus-visible {
+  opacity: 1;
+}
+
+.layer-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.layer-name {
+  font: 600 14px / 20px var(--font-text);
+}
+
+.layer-hint {
+  color: var(--text-tertiary);
+  font: 500 12px / 16px var(--font-text);
+}
+
+.switch {
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-overlay);
+  display: flex;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+
+.switch[aria-checked="true"] {
+  background: var(--selected);
+  justify-content: flex-end;
+}
+
+.knob {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--state-disabled-text);
+}
+
+.switch[aria-checked="true"] .knob {
+  background: var(--text-on-accent);
+}
+
+.hint {
+  color: var(--text-tertiary);
 }
 
 .stage-note {

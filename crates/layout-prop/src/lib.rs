@@ -47,6 +47,8 @@ pub struct Stem {
 #[derive(Debug, Clone, PartialEq)]
 pub struct NoteView {
     pub id: u64,
+    /// Display name of the sounding spelling, for example "D♯5" (carried and key accidentals included).
+    pub name: String,
     pub start: Tick,
     pub len: Tick,
     pub position: i32,
@@ -194,8 +196,13 @@ fn note_view(n: &Note, clef: Clef, midi: i32, alteration: i8) -> NoteView {
         }),
         (None, false) => None,
     };
+    let shown = Accidental::from_alteration(alteration)
+        .filter(|a| *a != Accidental::Natural)
+        .map(|a| a.symbol())
+        .unwrap_or("");
     NoteView {
         id: n.id,
+        name: format!("{}{}{}", n.spelling.step.letter(), shown, n.spelling.octave),
         start: n.start,
         len: n.len,
         position,
@@ -339,6 +346,7 @@ impl View {
                     .map(|n| {
                         let mut f = vec![
                             ("id", int(n.id as i64)),
+                            ("name", string(&n.name)),
                             ("t", int(n.start)),
                             ("len", int(n.len)),
                             ("pos", int(n.position as i64)),

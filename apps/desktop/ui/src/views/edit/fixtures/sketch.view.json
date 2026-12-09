@@ -1,0 +1,347 @@
+{
+  "title": "Untitled sketch",
+  "tpq": 960,
+  "end": 15360,
+  "measures": [
+    {
+      "start": 0,
+      "len": 3840,
+      "meter": [4, 4],
+      "key": 1
+    },
+    {
+      "start": 3840,
+      "len": 3840
+    },
+    {
+      "start": 7680,
+      "len": 3840
+    },
+    {
+      "start": 11520,
+      "len": 3840
+    },
+    {
+      "start": 15360,
+      "len": 3840
+    },
+    {
+      "start": 19200,
+      "len": 3840
+    },
+    {
+      "start": 23040,
+      "len": 3840
+    },
+    {
+      "start": 26880,
+      "len": 3840
+    }
+  ],
+  "staves": [
+    {
+      "id": 2,
+      "track": 1,
+      "clefs": [
+        {
+          "t": 0,
+          "clef": {
+            "sign": "G",
+            "line": 2,
+            "octave": 0
+          }
+        }
+      ],
+      "keysig": [
+        [
+          "#",
+          4
+        ]
+      ],
+      "notes": [
+        {
+          "id": 4,
+          "name": "B4",
+          "t": 0,
+          "len": 960,
+          "pos": 0,
+          "midi": 71,
+          "vel": 84,
+          "head": "black",
+          "stem": -7,
+          "played": [72, 0]
+        },
+        {
+          "id": 5,
+          "name": "E5",
+          "t": 960,
+          "len": 960,
+          "pos": 3,
+          "midi": 76,
+          "vel": 78,
+          "head": "black",
+          "stem": -7,
+          "played": [-48, 0]
+        },
+        {
+          "id": 6,
+          "name": "G5",
+          "t": 1920,
+          "len": 1440,
+          "pos": 5,
+          "midi": 79,
+          "vel": 92,
+          "head": "black",
+          "dots": 1,
+          "stem": -7,
+          "played": [120, 0]
+        },
+        {
+          "id": 7,
+          "name": "F♯5",
+          "t": 3360,
+          "len": 480,
+          "pos": 4,
+          "midi": 78,
+          "vel": 70,
+          "head": "black",
+          "mark": "#",
+          "flags": 1,
+          "stem": -7,
+          "played": [90, 0]
+        },
+        {
+          "id": 8,
+          "name": "E5",
+          "t": 3840,
+          "len": 960,
+          "pos": 3,
+          "midi": 76,
+          "vel": 80,
+          "head": "black",
+          "stem": -7,
+          "played": [36, 0]
+        },
+        {
+          "id": 9,
+          "name": "D♯5",
+          "t": 4800,
+          "len": 960,
+          "pos": 2,
+          "midi": 75,
+          "vel": 78,
+          "head": "black",
+          "mark": "#",
+          "acc": "#",
+          "stem": -7,
+          "played": [108, 0]
+        },
+        {
+          "id": 10,
+          "name": "E5",
+          "t": 5760,
+          "len": 960,
+          "pos": 3,
+          "midi": 76,
+          "vel": 74,
+          "head": "black",
+          "stem": -7,
+          "played": [-24, 0]
+        },
+        {
+          "id": 11,
+          "name": "D♯5",
+          "t": 6720,
+          "len": 960,
+          "pos": 2,
+          "midi": 75,
+          "vel": 72,
+          "head": "black",
+          "mark": "#",
+          "stem": -7,
+          "played": [-60, 0]
+        },
+        {
+          "id": 12,
+          "name": "C5",
+          "t": 7680,
+          "len": 1920,
+          "pos": 1,
+          "midi": 72,
+          "vel": 66,
+          "head": "half",
+          "stem": -7,
+          "played": [144, 0]
+        },
+        {
+          "id": 13,
+          "name": "B4",
+          "t": 9600,
+          "len": 960,
+          "pos": 0,
+          "midi": 71,
+          "vel": 70,
+          "head": "black",
+          "stem": -7,
+          "played": [30, 0]
+        },
+        {
+          "id": 14,
+          "name": "B♭4",
+          "t": 10560,
+          "len": 960,
+          "pos": 0,
+          "midi": 70,
+          "vel": 68,
+          "head": "black",
+          "mark": "b",
+          "acc": "b",
+          "stem": -7,
+          "played": [60, 0]
+        },
+        {
+          "id": 15,
+          "name": "A4",
+          "t": 11520,
+          "len": 960,
+          "pos": -1,
+          "midi": 69,
+          "vel": 72,
+          "head": "black",
+          "stem": 7,
+          "played": [-36, 0]
+        },
+        {
+          "id": 16,
+          "name": "F4",
+          "t": 12480,
+          "len": 960,
+          "pos": -3,
+          "midi": 65,
+          "vel": 70,
+          "head": "black",
+          "acc": "n",
+          "stem": 7,
+          "played": [48, 0]
+        },
+        {
+          "id": 17,
+          "name": "G4",
+          "t": 13440,
+          "len": 1920,
+          "pos": -2,
+          "midi": 67,
+          "vel": 76,
+          "head": "half",
+          "stem": 7,
+          "played": [18, 0]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "track": 1,
+      "clefs": [
+        {
+          "t": 0,
+          "clef": {
+            "sign": "F",
+            "line": 4,
+            "octave": 0
+          }
+        }
+      ],
+      "keysig": [
+        [
+          "#",
+          2
+        ]
+      ],
+      "notes": [
+        {
+          "id": 18,
+          "name": "E3",
+          "t": 0,
+          "len": 1920,
+          "pos": 1,
+          "midi": 52,
+          "vel": 60,
+          "head": "half",
+          "stem": -7,
+          "played": [24, 0]
+        },
+        {
+          "id": 19,
+          "name": "B3",
+          "t": 1920,
+          "len": 1920,
+          "pos": 5,
+          "midi": 59,
+          "vel": 56,
+          "head": "half",
+          "stem": -7,
+          "played": [-36, 0]
+        },
+        {
+          "id": 20,
+          "name": "C3",
+          "t": 3840,
+          "len": 1920,
+          "pos": -1,
+          "midi": 48,
+          "vel": 58,
+          "head": "half",
+          "stem": 7,
+          "played": [54, 0]
+        },
+        {
+          "id": 21,
+          "name": "G3",
+          "t": 5760,
+          "len": 1920,
+          "pos": 3,
+          "midi": 55,
+          "vel": 54,
+          "head": "half",
+          "stem": -7,
+          "played": [12, 0]
+        },
+        {
+          "id": 22,
+          "name": "A2",
+          "t": 7680,
+          "len": 3840,
+          "pos": -3,
+          "midi": 45,
+          "vel": 62,
+          "head": "whole",
+          "played": [-18, 0]
+        },
+        {
+          "id": 23,
+          "name": "B2",
+          "t": 11520,
+          "len": 1920,
+          "pos": -2,
+          "midi": 47,
+          "vel": 60,
+          "head": "half",
+          "stem": 7,
+          "played": [42, 0]
+        },
+        {
+          "id": 24,
+          "name": "E3",
+          "t": 13440,
+          "len": 1920,
+          "pos": 1,
+          "midi": 52,
+          "vel": 58,
+          "head": "half",
+          "stem": -7,
+          "played": [-30, 0]
+        }
+      ]
+    }
+  ]
+}
