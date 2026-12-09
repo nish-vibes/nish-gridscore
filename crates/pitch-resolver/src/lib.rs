@@ -116,12 +116,14 @@ pub fn resolve_staff(notes: &[NoteIn], ctx: &StaffContext) -> Vec<Resolved> {
 
     let mut out: Vec<Option<Resolved>> = vec![None; notes.len()];
     // (measure, step, octave) -> (alteration, note id) of the latest earlier written accidental.
-    let mut carried: HashMap<(usize, Step, i8), (i8, u64)> = HashMap::new();
+    type Row = (usize, Step, i8);
+    type Mark = (i8, u64);
+    let mut carried: HashMap<Row, Mark> = HashMap::new();
     // Written accidentals of the notes at the current start tick, added to `carried` once the tick is done,
     // so notes sharing a start do not affect each other.
-    let mut pending: Vec<((usize, Step, i8), (i8, u64))> = Vec::new();
+    let mut pending: Vec<(Row, Mark)> = Vec::new();
     // (end tick, step, octave) -> (alteration, note id) for notes that tie forward.
-    let mut ties: HashMap<(i64, Step, i8), (i8, u64)> = HashMap::new();
+    let mut ties: HashMap<(i64, Step, i8), Mark> = HashMap::new();
     let mut current_start = i64::MIN;
 
     for &i in &order {
