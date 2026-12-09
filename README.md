@@ -9,8 +9,8 @@ Status: Phase 0 (Foundation), piece 2. The architecture doc and build plan are t
 | Path | What |
 | --- | --- |
 | `crates/ipc` | The messages between the app and the audio engine, and the frame format |
-| `ui` | React and TypeScript front end with the JAMM Lux theme (`scripts/gen-tokens.mjs` turns the tokens JSON into CSS) |
-| `src-tauri` | Tauri 2 shell (Rust); its own Cargo workspace so the core crates build without it |
+| `apps/desktop/ui` | React and TypeScript front end with the JAMM Lux theme (`scripts/gen-tokens.mjs` turns the tokens JSON into CSS) |
+| `apps/desktop/src-tauri` | Tauri 2 shell (Rust); its own Cargo workspace so the core crates build without it |
 | `assets/fonts/bravura` | Bravura music font (subset) and its licence |
 | `.github/workflows/build.yml` | CI on `windows-latest` |
 

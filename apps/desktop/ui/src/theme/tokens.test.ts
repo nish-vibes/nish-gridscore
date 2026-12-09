@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS module without types
-import { buildCss } from "../../../scripts/gen-tokens.mjs";
+import { buildCss } from "../../../../../scripts/gen-tokens.mjs";
 
-const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
+const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 describe("JAMM Lux tokens", () => {
   it("tokens.css is up to date with the JSON", () => {
