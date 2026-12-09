@@ -15,12 +15,19 @@ pub struct EngineHandle(pub Arc<Mutex<Engine>>);
 
 impl EngineHandle {
     pub fn new() -> EngineHandle {
-        let engine = Engine::new(process_spawner(engine_path()), Duration::from_secs(5), RestartPolicy::default());
+        let engine = Engine::new(
+            process_spawner(engine_path()),
+            Duration::from_secs(5),
+            RestartPolicy::default(),
+        );
         EngineHandle(Arc::new(Mutex::new(engine)))
     }
 
     fn with<T>(&self, f: impl FnOnce(&mut Engine) -> T) -> T {
-        let mut guard = self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut guard = self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         f(&mut guard)
     }
 }
@@ -33,7 +40,11 @@ impl Default for EngineHandle {
 
 /// Where the sidecar lives: next to the app's own executable.
 pub fn engine_path() -> PathBuf {
-    let name = if cfg!(windows) { "gridscore-engine.exe" } else { "gridscore-engine" };
+    let name = if cfg!(windows) {
+        "gridscore-engine.exe"
+    } else {
+        "gridscore-engine"
+    };
     std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(|d| d.join(name)))
@@ -70,7 +81,11 @@ pub fn status_of(engine: &Engine) -> EngineStatus {
         EngineState::Failed(why) => ("failed", Some(why.clone())),
         EngineState::Stopped => ("stopped", None),
     };
-    EngineStatus { state, detail, starts: engine.starts }
+    EngineStatus {
+        state,
+        detail,
+        starts: engine.starts,
+    }
 }
 
 fn unexpected(e: Event) -> String {
@@ -78,7 +93,9 @@ fn unexpected(e: Event) -> String {
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
-    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -104,13 +121,19 @@ pub async fn engine_start(engine: tauri::State<'_, EngineHandle>) -> Result<Engi
 }
 
 #[tauri::command]
-pub async fn engine_list_devices(engine: tauri::State<'_, EngineHandle>) -> Result<Vec<Device>, String> {
+pub async fn engine_list_devices(
+    engine: tauri::State<'_, EngineHandle>,
+) -> Result<Vec<Device>, String> {
     let h = engine.inner().clone();
     blocking(move || {
         h.with(|e| match e.request(&Command::ListDevices) {
-            Ok(Event::DeviceList { devices }) => {
-                Ok(devices.into_iter().map(|d| Device { driver: d.driver, name: d.name }).collect())
-            }
+            Ok(Event::DeviceList { devices }) => Ok(devices
+                .into_iter()
+                .map(|d| Device {
+                    driver: d.driver,
+                    name: d.name,
+                })
+                .collect()),
             Ok(other) => Err(unexpected(other)),
             Err(err) => Err(err.to_string()),
         })
@@ -126,25 +149,44 @@ pub async fn engine_open_device(
 ) -> Result<Opened, String> {
     let h = engine.inner().clone();
     blocking(move || {
-        h.with(|e| match e.request(&Command::OpenDevice { driver, device }) {
-            Ok(Event::DeviceOpened { driver, device, sample_rate, buffer_size }) => {
-                Ok(Opened { driver, device, sample_rate, buffer_size })
-            }
-            Ok(other) => Err(unexpected(other)),
-            Err(err) => Err(err.to_string()),
-        })
+        h.with(
+            |e| match e.request(&Command::OpenDevice { driver, device }) {
+                Ok(Event::DeviceOpened {
+                    driver,
+                    device,
+                    sample_rate,
+                    buffer_size,
+                }) => Ok(Opened {
+                    driver,
+                    device,
+                    sample_rate,
+                    buffer_size,
+                }),
+                Ok(other) => Err(unexpected(other)),
+                Err(err) => Err(err.to_string()),
+            },
+        )
     })
     .await?
 }
 
 #[tauri::command]
-pub async fn engine_test_tone(engine: tauri::State<'_, EngineHandle>, frequency_hz: f32, duration_ms: u32) -> Result<(), String> {
+pub async fn engine_test_tone(
+    engine: tauri::State<'_, EngineHandle>,
+    frequency_hz: f32,
+    duration_ms: u32,
+) -> Result<(), String> {
     let h = engine.inner().clone();
     blocking(move || {
-        h.with(|e| match e.request(&Command::PlayTestTone { frequency_hz, duration_ms }) {
-            Ok(Event::TestToneStarted) => Ok(()),
-            Ok(other) => Err(unexpected(other)),
-            Err(err) => Err(err.to_string()),
+        h.with(|e| {
+            match e.request(&Command::PlayTestTone {
+                frequency_hz,
+                duration_ms,
+            }) {
+                Ok(Event::TestToneStarted) => Ok(()),
+                Ok(other) => Err(unexpected(other)),
+                Err(err) => Err(err.to_string()),
+            }
         })
     })
     .await?
@@ -166,6 +208,13 @@ mod tests {
     fn status_before_start() {
         let h = EngineHandle::new();
         let s = h.with(|e| status_of(e));
-        assert_eq!(s, EngineStatus { state: "not-started", detail: None, starts: 0 });
+        assert_eq!(
+            s,
+            EngineStatus {
+                state: "not-started",
+                detail: None,
+                starts: 0
+            }
+        );
     }
 }

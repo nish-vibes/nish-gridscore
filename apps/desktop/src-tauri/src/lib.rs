@@ -11,7 +11,10 @@ pub struct AppInfo {
 }
 
 pub fn app_info_value() -> AppInfo {
-    AppInfo { version: env!("CARGO_PKG_VERSION"), protocol: ipc::PROTOCOL_VERSION }
+    AppInfo {
+        version: env!("CARGO_PKG_VERSION"),
+        protocol: ipc::PROTOCOL_VERSION,
+    }
 }
 
 #[tauri::command]

@@ -81,6 +81,7 @@ jobs:
           mkdir -p apps/desktop/src-tauri/binaries
           cp engine-bin/gridscore-engine.exe apps/desktop/src-tauri/binaries/gridscore-engine-x86_64-pc-windows-msvc.exe
       - run: pnpm install --no-frozen-lockfile
+      - run: cargo fmt --check --manifest-path apps/desktop/src-tauri/Cargo.toml
       - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
       - run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
       # NSIS installer, per-user install (no admin rights): see bundle.windows.nsis in tauri.conf.json
