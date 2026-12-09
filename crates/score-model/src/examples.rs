@@ -61,3 +61,44 @@ pub fn canvas_sketch() -> Project {
     }
     p
 }
+
+/// A long piano score for performance tests: `measures` bars of 4/4 in C minor, eighth notes in
+/// the right hand (with accidentals) and quarter notes in the left.
+pub fn stress(measures: usize) -> Project {
+    let mut p = Project::new_piano("Stress test");
+    p.key_map = vec![KeyChange {
+        measure: 0,
+        key: KeySig::new(-3),
+    }];
+    let right = ["C5", "D5", "Eb5", "F5", "G5", "An5", "Bn5", "C6"];
+    let left = ["C3", "G2", "Ab2", "G2"];
+    let mut treble = Vec::with_capacity(measures * 8);
+    let mut bass = Vec::with_capacity(measures * 4);
+    for m in 0..measures as Tick {
+        for (i, pitch) in right.iter().enumerate() {
+            let id = p.next_id;
+            p.next_id += 1;
+            let mut n = Note::new(
+                id,
+                m * 4 * Q + i as Tick * Q / 2,
+                Q / 2,
+                parse_spelling(pitch).expect("valid pitch"),
+            );
+            n.velocity = 60 + (i as u8 * 7) % 40;
+            treble.push(n);
+        }
+        for (i, pitch) in left.iter().enumerate() {
+            let id = p.next_id;
+            p.next_id += 1;
+            bass.push(Note::new(
+                id,
+                m * 4 * Q + i as Tick * Q,
+                Q,
+                parse_spelling(pitch).expect("valid pitch"),
+            ));
+        }
+    }
+    p.staff_mut(2).expect("treble").notes = treble;
+    p.staff_mut(3).expect("bass").notes = bass;
+    p
+}

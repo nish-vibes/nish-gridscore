@@ -7,6 +7,14 @@ name = "ipc"
 version = "0.0.1"
 
 [[package]]
+name = "layout-prop"
+version = "0.0.1"
+dependencies = [
+ "pitch-resolver",
+ "score-model",
+]
+
+[[package]]
 name = "pitch-resolver"
 version = "0.0.1"
 

@@ -1,0 +1,10 @@
+[package]
+name = "layout-prop"
+description = "Proportional layout for the Edit view: rows, noteheads, stems, ledger lines, accidentals, MIDI bars"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+pitch-resolver = { path = "../pitch-resolver" }
+score-model = { path = "../score-model" }
