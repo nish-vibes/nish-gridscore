@@ -3,9 +3,11 @@
 //! This crate is the single definition. The C++ side is generated from
 //! `schema/engine.fbs`; the test `tags_match_schema` keeps the two in step.
 //!
-//! Wire format: a stream of frames. Each frame is a 4-byte little-endian length,
-//! then one tag byte, then the payload (a FlatBuffers table, added with the
-//! engine in the next piece of Phase 0).
+//! Wire format: a stream of frames over the sidecar's stdin and stdout. Each frame is a
+//! 4-byte little-endian length, then one tag byte, then the payload (see [`codec`]).
+
+pub mod client;
+pub mod codec;
 
 use std::io::{self, Read, Write};
 
@@ -25,15 +27,35 @@ pub enum Command {
     Stop,
 }
 
+/// An audio output the engine can open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeviceInfo {
+    /// Driver type as the engine names it: "ASIO", "Windows Audio", "Windows Audio (Exclusive Mode)".
+    pub driver: String,
+    pub name: String,
+}
+
 /// Messages from the engine to the app.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
-    Pong,
-    DeviceList { devices: Vec<String> },
-    DeviceOpened,
+    Pong {
+        protocol: u32,
+    },
+    DeviceList {
+        devices: Vec<DeviceInfo>,
+    },
+    DeviceOpened {
+        driver: String,
+        device: String,
+        sample_rate: u32,
+        buffer_size: u32,
+    },
     TestToneStarted,
     Stopped,
-    Error { code: u32, message: String },
+    Error {
+        code: u32,
+        message: String,
+    },
 }
 
 impl Command {
@@ -68,9 +90,9 @@ impl Event {
 
     pub fn tag(&self) -> u8 {
         match self {
-            Event::Pong => 1,
+            Event::Pong { .. } => 1,
             Event::DeviceList { .. } => 2,
-            Event::DeviceOpened => 3,
+            Event::DeviceOpened { .. } => 3,
             Event::TestToneStarted => 4,
             Event::Stopped => 5,
             Event::Error { .. } => 6,
@@ -229,9 +251,16 @@ mod tests {
             assert_eq!(c.tag(), tag);
         }
         let events = [
-            Event::Pong,
+            Event::Pong {
+                protocol: PROTOCOL_VERSION,
+            },
             Event::DeviceList { devices: vec![] },
-            Event::DeviceOpened,
+            Event::DeviceOpened {
+                driver: String::new(),
+                device: String::new(),
+                sample_rate: 0,
+                buffer_size: 0,
+            },
             Event::TestToneStarted,
             Event::Stopped,
             Event::Error {

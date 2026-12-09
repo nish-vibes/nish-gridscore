@@ -1,16 +1,38 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { PRESETS, presetForKey, type PresetId } from "./presets";
+import { AudioPanel } from "./AudioPanel";
+import { describeStatus, engine, type EngineStatus, type Opened } from "./engine";
 
 interface AppInfo {
   version: string;
   protocol: number;
 }
 
+
 // The shell only. The Edit view arrives in Phase 2; the engine link in the next piece of Phase 0.
 export function App() {
   const [preset, setPreset] = useState<PresetId>("edit");
   const [info, setInfo] = useState<AppInfo | null>(null);
+  const [status, setStatus] = useState<EngineStatus | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [audioOpen, setAudioOpen] = useState(false);
+
+  // The engine starts in the background; poll its state for the status bar.
+  useEffect(() => {
+    let alive = true;
+    const poll = () =>
+      engine
+        .status()
+        .then((s) => alive && setStatus(s))
+        .catch(() => alive && setStatus(null));
+    poll();
+    const timer = window.setInterval(poll, 2000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     invoke<AppInfo>("app_info")
@@ -58,11 +80,25 @@ export function App() {
           The score and MIDI overlay arrive in Phase 2. This is the app shell with the JAMM Lux theme.
         </p>
       </main>
+      {audioOpen && <AudioPanel opened={opened} onOpened={setOpened} onClose={() => setAudioOpen(false)} />}
       <footer className="status">
         <span>{info ? `GridScore ${info.version}` : "GridScore (browser preview)"}</span>
-        <span>Engine: not started</span>
         <span className="spacer" />
-        <span>{info ? `Engine protocol ${info.protocol}` : ""}</span>
+        {status?.state === "failed" && (
+          <button type="button" className="status-button" onClick={() => engine.start().then(setStatus)}>
+            Restart engine
+          </button>
+        )}
+        <button
+          type="button"
+          className="status-button"
+          aria-expanded={audioOpen}
+          title={status?.detail ?? "Audio output and test tone"}
+          onClick={() => setAudioOpen((v) => !v)}
+        >
+          <span className={`dot dot-${status?.state ?? "none"}`} aria-hidden="true" />
+          {describeStatus(status, opened)}
+        </button>
       </footer>
     </div>
   );

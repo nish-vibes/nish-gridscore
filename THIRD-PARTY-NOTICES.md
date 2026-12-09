@@ -7,6 +7,7 @@ Every dependency and every piece of copied or embedded material is listed here w
 | Bravura (SMuFL music font, Steinberg Media Technologies GmbH) | SIL Open Font License 1.1 | Clefs, noteheads, accidentals, time signatures, pedal marks in the Edit view. A trimmed copy with the needed glyphs only. | `assets/fonts/bravura/` (licence text in `OFL.txt`) |
 | Manrope and Urbanist (via @fontsource-variable) | SIL Open Font License 1.1 | JAMM Lux text and display fonts, bundled with the app | `apps/desktop/ui` dependencies |
 | Tauri 2 | MIT or Apache 2.0 | Desktop shell and installer | `apps/desktop/src-tauri` |
+| JUCE 8 | AGPLv3 or commercial (licence decision pending) | Audio engine sidecar | `engine/` (downloaded at build time) |
 | React, Vite, Vitest, TypeScript | MIT or Apache 2.0 | UI and tooling | `apps/desktop/ui` |
 | JAMM Lux design tokens | The user's own design system | Theme | `apps/desktop/ui/src/theme/jamm-lux.tokens.json` |
 

@@ -1,4 +1,7 @@
+mod engine;
+
 use serde::Serialize;
+use tauri::Manager;
 
 /// What the UI shows in the status bar.
 #[derive(Debug, Serialize, PartialEq)]
@@ -18,7 +21,24 @@ fn app_info() -> AppInfo {
 
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_info])
+        .manage(engine::EngineHandle::new())
+        .setup(|app| {
+            // Start the audio engine in the background so the window opens at once.
+            let handle = app.state::<engine::EngineHandle>().inner().clone();
+            std::thread::spawn(move || {
+                let mut e = handle.0.lock().unwrap_or_else(|p| p.into_inner());
+                let _ = e.start();
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            app_info,
+            engine::engine_status,
+            engine::engine_start,
+            engine::engine_list_devices,
+            engine::engine_open_device,
+            engine::engine_test_tone,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running NiSH GridScore");
 }

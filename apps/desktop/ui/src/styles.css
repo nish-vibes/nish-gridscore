@@ -123,3 +123,120 @@ body {
   color: var(--text-secondary);
   font: 500 12px / 16px var(--font-text);
 }
+
+.status-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.status-button:hover {
+  background: var(--control-soft);
+  color: var(--text-primary);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--state-disabled-text);
+}
+
+.dot-running {
+  background: var(--gs-midi-bar);
+}
+
+.dot-failed {
+  background: var(--state-cancelled);
+}
+
+.audio-panel {
+  position: fixed;
+  right: var(--space-4);
+  bottom: 44px;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.audio-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.select {
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-thumb);
+  background: var(--surface-overlay);
+  box-shadow: inset 0 0 0 1px var(--line-control);
+  color: var(--text-primary);
+  font: 500 14px / 20px var(--font-text);
+}
+
+.ghost,
+.outline,
+.primary {
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: 700 14px / 20px var(--font-text);
+  cursor: pointer;
+}
+
+.ghost {
+  height: 32px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.ghost:hover {
+  background: var(--control-soft);
+}
+
+.outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+  color: var(--text-primary);
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.primary:hover {
+  background: var(--accent-hover);
+}
+
+.primary:active {
+  background: var(--accent-pressed);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.audio-message {
+  margin: 0;
+  color: var(--text-secondary);
+  font: 500 13px / 18px var(--font-text);
+}

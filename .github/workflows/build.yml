@@ -26,12 +26,6 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: pnpm install --no-frozen-lockfile
-      # Until a lockfile is committed: keep the one this run resolved, to commit later.
-      - uses: actions/upload-artifact@v5
-        with:
-          name: pnpm-lock
-          path: pnpm-lock.yaml
-          retention-days: 7
       - name: Print lockfile (to commit it)
         shell: bash
         run: echo "LOCKFILE-BEGIN"; cat pnpm-lock.yaml; echo "LOCKFILE-END"
@@ -39,8 +33,35 @@ jobs:
       - run: pnpm --filter ui typecheck
       - run: pnpm --filter ui test
 
+  engine:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Configure (JUCE is downloaded by CMake)
+        run: cmake -S engine -B engine/build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build engine/build --config Release --parallel
+      - name: Protocol self-test
+        run: ctest --test-dir engine/build -C Release --output-on-failure
+      - name: Engine version and devices
+        shell: bash
+        run: |
+          ENGINE=$(find engine/build -name gridscore-engine.exe -path "*Release*" | head -1)
+          echo "ENGINE=$ENGINE" >> "$GITHUB_ENV"
+          "$ENGINE" --version
+          "$ENGINE" --list || true
+      - name: Rust client against the real engine
+        shell: bash
+        run: GRIDSCORE_ENGINE="$PWD/$ENGINE" cargo test -p ipc --test real_engine -- --nocapture
+      - uses: actions/upload-artifact@v5
+        with:
+          name: gridscore-engine
+          path: ${{ env.ENGINE }}
+          retention-days: 7
+
   bundle:
-    needs: [rust, ui]
+    needs: [rust, ui, engine]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -50,8 +71,18 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: gridscore-engine
+          path: engine-bin
+      - name: Place the engine as the app's sidecar
+        shell: bash
+        run: |
+          mkdir -p apps/desktop/src-tauri/binaries
+          cp engine-bin/gridscore-engine.exe apps/desktop/src-tauri/binaries/gridscore-engine-x86_64-pc-windows-msvc.exe
       - run: pnpm install --no-frozen-lockfile
       - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
       # NSIS installer, per-user install (no admin rights): see bundle.windows.nsis in tauri.conf.json
       - run: pnpm tauri build
       - uses: actions/upload-artifact@v5
@@ -61,8 +92,8 @@ jobs:
           retention-days: 7
 
 # No pnpm-lock.yaml yet (no network where this was written). Once one is committed,
-# switch to plain `pnpm install` and add `cache: pnpm` to setup-node.
+# switch to plain `pnpm install` and drop `package-manager-cache: false`.
 #
-# Added in later pieces of Phase 0:
-#   engine    CMake build of the JUCE sidecar, bundled with the installer
+# Still to add in Phase 0:
 #   licences  cargo-deny against the allowed list in THIRD-PARTY-NOTICES.md
+#   ASIO      engine build with -DGRIDSCORE_ASIO=ON once the ASIO SDK source is settled (engine/README.md)
