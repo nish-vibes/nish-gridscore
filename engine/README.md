@@ -11,7 +11,7 @@ The architecture doc plans a named pipe plus a shared-memory ring buffer. Phase 
 ## Build
 
 ```
-cmake -S engine -B engine/build -G "Visual Studio 17 2022" -A x64
+cmake -S engine -B engine/build -A x64
 cmake --build engine/build --config Release
 ctest --test-dir engine/build -C Release
 engine/build/gridscore-engine_artefacts/Release/gridscore-engine.exe --list
