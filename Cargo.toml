@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/ipc"]
+members = ["crates/ipc", "crates/pitch-resolver", "crates/score-model"]
 
 [workspace.package]
 version = "0.0.1"

@@ -1,0 +1,9 @@
+[package]
+name = "score-model"
+description = "The score: entities, commands, undo, snapshots and the .nishgrid file"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+pitch-resolver = { path = "../pitch-resolver" }

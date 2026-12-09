@@ -24,7 +24,14 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          package-manager-cache: false
       - run: pnpm install --no-frozen-lockfile
+      # Until a lockfile is committed: keep the one this run resolved, to commit later.
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pnpm-lock
+          path: pnpm-lock.yaml
+          retention-days: 7
       - run: pnpm run tokens:check
       - run: pnpm --filter ui typecheck
       - run: pnpm --filter ui test
@@ -39,6 +46,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          package-manager-cache: false
       - run: pnpm install --no-frozen-lockfile
       - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
       # NSIS installer, per-user install (no admin rights): see bundle.windows.nsis in tauri.conf.json
