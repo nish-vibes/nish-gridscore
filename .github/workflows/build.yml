@@ -32,6 +32,9 @@ jobs:
           name: pnpm-lock
           path: pnpm-lock.yaml
           retention-days: 7
+      - name: Print lockfile (to commit it)
+        shell: bash
+        run: echo "LOCKFILE-BEGIN"; cat pnpm-lock.yaml; echo "LOCKFILE-END"
       - run: pnpm run tokens:check
       - run: pnpm --filter ui typecheck
       - run: pnpm --filter ui test
