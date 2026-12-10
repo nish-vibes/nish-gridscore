@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { score, type Command, type Inspection, type Reply } from "./api";
 import { AudioPanel } from "./AudioPanel";
 import { describeStatus, engine, type EngineStatus, type Opened } from "./engine";
-import { Inspector, prettyPitch } from "./Inspector";
+import { Inspector } from "./Inspector";
 import { findCommand, shortcutOf, stepKeyOf, type CommandSpec } from "./keymap";
 import { Palette } from "./Palette";
 import { PRESETS, presetForKey, type PresetId } from "./presets";

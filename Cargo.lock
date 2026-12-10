@@ -15,6 +15,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "perf-render"
+version = "0.0.1"
+dependencies = [
+ "score-model",
+]
+
+[[package]]
 name = "pitch-resolver"
 version = "0.0.1"
 

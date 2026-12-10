@@ -1,0 +1,9 @@
+[package]
+name = "perf-render"
+description = "Notation to timed MIDI events: tempo map, ties, articulations, played offsets, metronome"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+score-model = { path = "../score-model" }
