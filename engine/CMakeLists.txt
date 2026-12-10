@@ -59,3 +59,16 @@ target_link_libraries(gridscore-engine PRIVATE
   juce::juce_core
   juce::juce_recommended_config_flags
   juce::juce_recommended_warning_flags)
+
+# Offline player test: renders audio by calling the callback directly (no audio device needed).
+juce_add_console_app(gridscore-player-test PRODUCT_NAME "gridscore-player-test")
+target_sources(gridscore-player-test PRIVATE src/audio/player_test.cpp)
+target_include_directories(gridscore-player-test PRIVATE src)
+target_compile_definitions(gridscore-player-test PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
+if(GRIDSCORE_NO_LINUX_AUDIO)
+  target_compile_definitions(gridscore-player-test PRIVATE JUCE_ALSA=0 JUCE_JACK=0)
+endif()
+target_link_libraries(gridscore-player-test PRIVATE
+  juce::juce_audio_devices juce::juce_audio_basics juce::juce_events juce::juce_core
+  juce::juce_recommended_config_flags)
+add_test(NAME player COMMAND gridscore-player-test)

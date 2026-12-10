@@ -19,7 +19,7 @@ impl EngineHandle {
         EngineHandle(Arc::new(Mutex::new(engine)))
     }
 
-    fn with<T>(&self, f: impl FnOnce(&mut Engine) -> T) -> T {
+    pub(crate) fn with<T>(&self, f: impl FnOnce(&mut Engine) -> T) -> T {
         let mut guard = self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         f(&mut guard)
     }
@@ -70,11 +70,11 @@ pub fn status_of(engine: &Engine) -> EngineStatus {
     EngineStatus { state, detail, starts: engine.starts }
 }
 
-fn unexpected(e: Event) -> String {
+pub(crate) fn unexpected(e: Event) -> String {
     format!("unexpected reply from the audio engine: {e:?}")
 }
 
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
+pub(crate) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())
 }
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { score, type Command, type Inspection, type Reply } from "./api";
+import { score, playback, type Command, type Inspection, type Reply } from "./api";
 import { AudioPanel } from "./AudioPanel";
 import { describeStatus, engine, type EngineStatus, type Opened } from "./engine";
 import { Inspector } from "./Inspector";
@@ -47,6 +47,12 @@ export function App() {
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const scrollTick = useRef(0);
+  const [playhead, setPlayhead] = useState<number | null>(null);
+  const [metronome, setMetronome] = useState(false);
+  const playingRef = useRef(false);
+  const metronomeRef = useRef(false);
+  metronomeRef.current = metronome;
+  const stepRef = useRef<Reply["step"] | null>(null);
 
   const view = reply?.view ?? null;
   const step = reply?.step ?? null;
@@ -60,6 +66,44 @@ export function App() {
   }, []);
 
   const fail = (e: unknown) => setMessage(String(e));
+
+  const stopPlayback = useCallback(() => {
+    playingRef.current = false;
+    setPlayhead(null);
+    playback.stop().catch(fail);
+  }, []);
+
+  // Space bar of the transport: starts at the step caret, else at the left edge of the view.
+  const togglePlayback = useCallback(() => {
+    if (playingRef.current) {
+      stopPlayback();
+      return;
+    }
+    const from = stepRef.current ? stepRef.current.caret : scrollTick.current;
+    playback
+      .start(from, null, metronomeRef.current, false)
+      .then(() => {
+        playingRef.current = true;
+        setPlayhead(from);
+      })
+      .catch(fail);
+  }, [stopPlayback]);
+
+  // While playing, ask the engine where it is a few times a second and move the playhead line.
+  useEffect(() => {
+    if (playhead === null) return;
+    const id = window.setInterval(() => {
+      playback
+        .position()
+        .then((p) => {
+          if (!playingRef.current) return;
+          if (p.playing) setPlayhead(p.tick);
+          else stopPlayback();
+        })
+        .catch(() => stopPlayback());
+    }, 40);
+    return () => window.clearInterval(id);
+  }, [playhead === null, stopPlayback]);
 
   useEffect(() => {
     score.view().then(take).catch(fail);
@@ -205,11 +249,12 @@ export function App() {
     { id: "ex-sketch", label: "Open example: sketch", keys: [], run: () => score.openExample("sketch").then(take).catch(fail) },
     { id: "ex-stress", label: "Open example: 1,000 bars", keys: [], run: () => score.openExample("stress").then(take).catch(fail) },
     { id: "ex-empty", label: "New empty score", keys: [], run: () => score.openExample("empty").then(take).catch(fail) },
+    { id: "play", label: "Play or stop", keys: ["Ctrl+Space"], run: togglePlayback },
+    { id: "metronome", label: metronome ? "Metronome off" : "Metronome on", keys: [], run: () => setMetronome((m) => !m) },
     { id: "audio", label: "Audio output and test tone", keys: [], run: () => setAudioOpen(true) },
   ];
   const commandsRef = useRef(commands);
   commandsRef.current = commands;
-  const stepRef = useRef(step);
   stepRef.current = step;
 
   useEffect(() => {
@@ -310,6 +355,7 @@ export function App() {
               onCaret={(staff, tick) => score.stepStart(staff, tick).then(take).catch(fail)}
               onGrid={onGrid}
               onScroll={onScroll}
+              playhead={playhead}
             />
           ) : (
             <p className="stage-note">{message ?? "Loading the score…"}</p>

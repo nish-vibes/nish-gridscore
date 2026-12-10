@@ -3,8 +3,8 @@
 // engine/src/ipc/protocol.h. FlatBuffers can replace it when messages grow (note streams, plugin state).
 namespace gridscore.ipc;
 
-enum CommandTag : ubyte { Ping = 1, ListDevices = 2, OpenDevice = 3, PlayTestTone = 4, Stop = 5 }
-enum EventTag   : ubyte { Pong = 1, DeviceList = 2, DeviceOpened = 3, TestToneStarted = 4, Stopped = 5, Error = 6 }
+enum CommandTag : ubyte { Ping = 1, ListDevices = 2, OpenDevice = 3, PlayTestTone = 4, Stop = 5, LoadPerformance = 6, Play = 7, GetPosition = 8 }
+enum EventTag   : ubyte { Pong = 1, DeviceList = 2, DeviceOpened = 3, TestToneStarted = 4, Stopped = 5, Error = 6, Loaded = 7, Playing = 8, Position = 9 }
 
 table OpenDevice   { driver: string; device: string; }
 table PlayTestTone { frequency_hz: float; duration_ms: uint; }
@@ -13,3 +13,8 @@ table DeviceInfo   { driver: string; name: string; }
 table DeviceList   { devices: [DeviceInfo]; }
 table DeviceOpened { driver: string; device: string; sample_rate: uint; buffer_size: uint; }
 table ErrorInfo    { code: uint; message: string; }
+table NoteEvent      { seconds: double; pitch: ubyte; velocity: ubyte; }
+table ClickEvent     { seconds: double; downbeat: bool; }
+table LoadPerformance { notes: [NoteEvent]; clicks: [ClickEvent]; }
+table Play           { from_seconds: double; loop_start: double; loop_end: double; metronome: bool; }
+table Position       { seconds: double; playing: bool; }

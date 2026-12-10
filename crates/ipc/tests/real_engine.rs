@@ -3,7 +3,7 @@
 //! (CI sets it after the CMake build); otherwise it is skipped.
 
 use ipc::client::{process_spawner, Engine, EngineError, EngineState, RestartPolicy};
-use ipc::{Command, Event};
+use ipc::{ClickEvent, Command, Event, NoteEvent};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -32,6 +32,18 @@ fn real_engine_round_trip() {
 
     let err = e.request(&Command::OpenDevice { driver: "No Such Driver".into(), device: String::new() }).unwrap_err();
     assert!(matches!(err, EngineError::Engine { code: 2, .. }), "{err:?}");
+
+    let notes =
+        vec![NoteEvent { seconds: 0.0, pitch: 60, velocity: 80 }, NoteEvent { seconds: 0.5, pitch: 60, velocity: 0 }];
+    let clicks = vec![ClickEvent { seconds: 0.0, downbeat: true }];
+    assert_eq!(e.request(&Command::LoadPerformance { notes, clicks }).unwrap(), Event::Loaded { notes: 2 });
+    assert_eq!(e.request(&Command::GetPosition).unwrap(), Event::Position { seconds: 0.0, playing: false });
+    // Play needs an audio output; build machines usually have none, so an engine error is fine there.
+    match e.request(&Command::Play { from_seconds: 0.0, loop_start: 0.0, loop_end: 0.0, metronome: true }) {
+        Ok(Event::Playing { sample_rate }) => assert!(sample_rate > 0),
+        Err(EngineError::Engine { .. }) => {}
+        other => panic!("unexpected reply to Play: {other:?}"),
+    }
 
     assert_eq!(e.request(&Command::Stop).unwrap(), Event::Stopped);
     assert_eq!(e.starts, 1, "the engine must not have been restarted");

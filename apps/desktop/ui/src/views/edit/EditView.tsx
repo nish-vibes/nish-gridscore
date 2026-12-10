@@ -18,6 +18,8 @@ interface Props {
   onGrid?: (label: string, stepTicks: number) => void;
   /** Reports the tick at the left edge, so typed commands can apply at the view. */
   onScroll?: (tick: number) => void;
+  /** Playback position in ticks, or null when stopped. The view follows it. */
+  playhead?: number | null;
 }
 
 const DEFAULT_ZOOM = 90;
@@ -31,7 +33,7 @@ interface Drag {
 }
 
 /** The score with the MIDI overlay, drawn on one canvas. Scroll sideways; Ctrl + scroll zooms. */
-export function EditView({ view, layers, selected, step, onSelect, onEdit, onCaret, onGrid, onScroll }: Props) {
+export function EditView({ view, layers, selected, step, onSelect, onEdit, onCaret, onGrid, onScroll, playhead = null }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 800, height: 400 });
@@ -58,6 +60,7 @@ export function EditView({ view, layers, selected, step, onSelect, onEdit, onCar
     selected,
     revealRange: hoverBeat === null || preview ? null : [hoverBeat * view.tpq, (hoverBeat + 1) * view.tpq],
     drag: preview,
+    playhead,
     caret: step && stepStaff >= 0 ? { staffIndex: stepStaff, tick: step.caret, len: step.len } : null,
   };
   const stateRef = useRef(state);
@@ -112,6 +115,14 @@ export function EditView({ view, layers, selected, step, onSelect, onEdit, onCar
       setScrollTick(Math.max(0, step.caret - 2 * view.tpq));
     }
   }, [step, view.tpq]);
+
+  // While playing, page the view forward when the playhead leaves it.
+  useEffect(() => {
+    if (playhead == null) return;
+    const v = stateRef.current.viewport;
+    const end = tickAt(v.width, v, view.tpq);
+    if (playhead < v.scrollTick || playhead > end) setScrollTick(Math.max(0, playhead - view.tpq));
+  }, [playhead, view.tpq]);
 
   const onWheel = useCallback(
     (e: WheelEvent) => {

@@ -7,6 +7,7 @@
 //   gridscore-engine --list     print the audio outputs, one per line, and exit
 //   gridscore-engine --version  print the protocol version and exit
 
+#include "audio/player.h"
 #include "audio/test_tone.h"
 #include "ipc/protocol.h"
 
@@ -28,8 +29,12 @@ namespace {
 
 class Engine {
 public:
-    Engine() { devices.addAudioCallback(&tone); }
+    Engine() {
+        devices.addAudioCallback(&tone);
+        devices.addAudioCallback(&player);
+    }
     ~Engine() {
+        devices.removeAudioCallback(&player);
         devices.removeAudioCallback(&tone);
         devices.closeAudioDevice();
     }
@@ -58,8 +63,23 @@ public:
         }
         if (std::holds_alternative<ipc::Stop>(command)) {
             tone.stop();
+            player.stop();
             return ipc::Stopped {};
         }
+        if (auto* load = std::get_if<ipc::LoadPerformance>(&command)) {
+            const auto count = static_cast<uint32_t>(load->notes.size());
+            player.load(load->notes, load->clicks);
+            return ipc::Loaded { count };
+        }
+        if (auto* p = std::get_if<ipc::Play>(&command)) {
+            if (devices.getCurrentAudioDevice() == nullptr) {
+                auto opened = openDevice({}, {});
+                if (std::holds_alternative<ipc::Error>(opened)) return opened;
+            }
+            player.play(p->fromSeconds, p->loopStart, p->loopEnd, p->metronome);
+            return ipc::Playing { player.rate() };
+        }
+        if (std::holds_alternative<ipc::GetPosition>(command)) return ipc::Position { player.positionSeconds(), player.isPlaying() };
         return ipc::Error { ipc::ErrBadMessage, "unknown command" };
     }
 
@@ -103,6 +123,7 @@ private:
 
     juce::AudioDeviceManager devices;
     gridscore::audio::TestTone tone;
+    gridscore::audio::Player player;
 };
 
 void useBinaryStdio() {

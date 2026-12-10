@@ -345,6 +345,9 @@ mod tests {
                         }
                         Command::PlayTestTone { .. } => Event::TestToneStarted,
                         Command::Stop => Event::Stopped,
+                        Command::LoadPerformance { notes, .. } => Event::Loaded { notes: notes.len() as u32 },
+                        Command::Play { .. } => Event::Playing { sample_rate: 48000 },
+                        Command::GetPosition => Event::Position { seconds: 0.0, playing: false },
                     };
                     write_frame(&mut w, &reply.encode()).unwrap();
                     answered += 1;

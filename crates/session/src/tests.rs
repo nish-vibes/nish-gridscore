@@ -125,3 +125,19 @@ fn save_and_open() {
     assert_eq!(other.project, s.project);
     assert!(other.open("{}").is_err());
 }
+
+#[test]
+fn playback_plan_from_a_point_and_looping() {
+    let s = Session::new(canvas_sketch());
+    // The sketch is at 96 bpm: a quarter is 0.625 s.
+    let plan = s.playback_plan(4 * 960, None, false);
+    assert!((plan.from_seconds - 2.5).abs() < 1e-9);
+    assert_eq!(plan.notes.len(), 42);
+    assert!(plan.notes.iter().any(|n| n.1 == 75 && n.2 > 0), "the carried D#5 sounds");
+    assert_eq!(plan.clicks.len(), 16);
+    // Looping bar 2: a start outside the loop jumps to the loop start.
+    let plan = s.playback_plan(0, Some((3840, 7680)), false);
+    assert_eq!(plan.loop_seconds, Some((2.5, 5.0)));
+    assert_eq!(plan.from_seconds, 2.5);
+    assert!((s.tick_at_seconds(2.5) - 3840.0).abs() < 1e-6);
+}

@@ -1,4 +1,5 @@
 mod engine;
+mod playback;
 mod score;
 
 use serde::Serialize;
@@ -53,6 +54,9 @@ pub fn run() {
             score::score_open_example,
             score::score_save,
             score::score_open,
+            playback::play_start,
+            playback::play_stop,
+            playback::play_position,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NiSH GridScore");

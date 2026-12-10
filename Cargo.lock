@@ -37,6 +37,7 @@ name = "session"
 version = "0.0.1"
 dependencies = [
  "layout-prop",
+ "perf-render",
  "pitch-resolver",
  "score-model",
 ]

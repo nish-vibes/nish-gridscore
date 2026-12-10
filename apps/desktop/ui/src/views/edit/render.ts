@@ -95,6 +95,8 @@ export interface RenderState {
   revealRange: [number, number] | null;
   drag?: DragPreview | null;
   caret?: Caret | null;
+  /** Playback position in ticks, or null when stopped. */
+  playhead?: number | null;
 }
 
 /** A note as drawn: moved by a drag preview when it is being dragged. */
@@ -390,9 +392,17 @@ export function draw(ctx: CanvasRenderingContext2D, s: RenderState, p: Palette =
     }
   }
   if (s.caret) drawCaret(ctx, s, p);
+  if (s.playhead != null) drawPlayhead(ctx, s, p);
   ctx.restore();
 
   drawGutter(ctx, s, p);
+}
+
+/** Playback position: one thin line across every staff. */
+function drawPlayhead(ctx: CanvasRenderingContext2D, s: RenderState, p: Palette) {
+  const x = Math.round(xOf(s.playhead!, s.viewport, s.view.tpq)) + 0.5;
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(x - 0.5, 0, 1.5, s.viewport.height);
 }
 
 /** Step input caret: an orange line where the next note goes, and a faint box as long as that note. */

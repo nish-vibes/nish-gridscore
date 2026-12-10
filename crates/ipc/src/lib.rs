@@ -12,19 +12,54 @@ pub mod codec;
 use std::io::{self, Read, Write};
 
 /// Bumped on any change that an older sidecar cannot read.
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 
 /// Largest accepted frame body (tag + payload). Guards against a corrupt length.
-pub const MAX_FRAME_BYTES: u32 = 1 << 20;
+pub const MAX_FRAME_BYTES: u32 = 8 << 20;
 
 /// Messages from the app to the engine.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
     Ping,
     ListDevices,
-    OpenDevice { driver: String, device: String },
-    PlayTestTone { frequency_hz: f32, duration_ms: u32 },
+    OpenDevice {
+        driver: String,
+        device: String,
+    },
+    PlayTestTone {
+        frequency_hz: f32,
+        duration_ms: u32,
+    },
+    /// Stops the test tone and playback.
     Stop,
+    /// Replaces the notes and metronome clicks the engine plays. Times are in seconds.
+    LoadPerformance {
+        notes: Vec<NoteEvent>,
+        clicks: Vec<ClickEvent>,
+    },
+    /// Starts playback at a time. A loop is on when `loop_end` is after `loop_start`.
+    Play {
+        from_seconds: f64,
+        loop_start: f64,
+        loop_end: f64,
+        metronome: bool,
+    },
+    GetPosition,
+}
+
+/// A note-on (velocity 1 to 127) or note-off (velocity 0) at a time.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct NoteEvent {
+    pub seconds: f64,
+    pub pitch: u8,
+    pub velocity: u8,
+}
+
+/// A metronome click.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClickEvent {
+    pub seconds: f64,
+    pub downbeat: bool,
 }
 
 /// An audio output the engine can open.
@@ -44,11 +79,22 @@ pub enum Event {
     TestToneStarted,
     Stopped,
     Error { code: u32, message: String },
+    Loaded { notes: u32 },
+    Playing { sample_rate: u32 },
+    Position { seconds: f64, playing: bool },
 }
 
 impl Command {
-    pub const TAGS: [(&'static str, u8); 5] =
-        [("Ping", 1), ("ListDevices", 2), ("OpenDevice", 3), ("PlayTestTone", 4), ("Stop", 5)];
+    pub const TAGS: [(&'static str, u8); 8] = [
+        ("Ping", 1),
+        ("ListDevices", 2),
+        ("OpenDevice", 3),
+        ("PlayTestTone", 4),
+        ("Stop", 5),
+        ("LoadPerformance", 6),
+        ("Play", 7),
+        ("GetPosition", 8),
+    ];
 
     pub fn tag(&self) -> u8 {
         match self {
@@ -57,13 +103,25 @@ impl Command {
             Command::OpenDevice { .. } => 3,
             Command::PlayTestTone { .. } => 4,
             Command::Stop => 5,
+            Command::LoadPerformance { .. } => 6,
+            Command::Play { .. } => 7,
+            Command::GetPosition => 8,
         }
     }
 }
 
 impl Event {
-    pub const TAGS: [(&'static str, u8); 6] =
-        [("Pong", 1), ("DeviceList", 2), ("DeviceOpened", 3), ("TestToneStarted", 4), ("Stopped", 5), ("Error", 6)];
+    pub const TAGS: [(&'static str, u8); 9] = [
+        ("Pong", 1),
+        ("DeviceList", 2),
+        ("DeviceOpened", 3),
+        ("TestToneStarted", 4),
+        ("Stopped", 5),
+        ("Error", 6),
+        ("Loaded", 7),
+        ("Playing", 8),
+        ("Position", 9),
+    ];
 
     pub fn tag(&self) -> u8 {
         match self {
@@ -73,6 +131,9 @@ impl Event {
             Event::TestToneStarted => 4,
             Event::Stopped => 5,
             Event::Error { .. } => 6,
+            Event::Loaded { .. } => 7,
+            Event::Playing { .. } => 8,
+            Event::Position { .. } => 9,
         }
     }
 }
@@ -193,7 +254,11 @@ mod tests {
             Command::OpenDevice { driver: String::new(), device: String::new() },
             Command::PlayTestTone { frequency_hz: 440.0, duration_ms: 1000 },
             Command::Stop,
+            Command::LoadPerformance { notes: vec![], clicks: vec![] },
+            Command::Play { from_seconds: 0.0, loop_start: 0.0, loop_end: 0.0, metronome: false },
+            Command::GetPosition,
         ];
+        assert_eq!(cmds.len(), Command::TAGS.len());
         for (c, (_, tag)) in cmds.iter().zip(Command::TAGS) {
             assert_eq!(c.tag(), tag);
         }
@@ -204,7 +269,11 @@ mod tests {
             Event::TestToneStarted,
             Event::Stopped,
             Event::Error { code: 0, message: String::new() },
+            Event::Loaded { notes: 0 },
+            Event::Playing { sample_rate: 0 },
+            Event::Position { seconds: 0.0, playing: false },
         ];
+        assert_eq!(events.len(), Event::TAGS.len());
         for (e, (_, tag)) in events.iter().zip(Event::TAGS) {
             assert_eq!(e.tag(), tag);
         }

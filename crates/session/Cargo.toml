@@ -9,3 +9,4 @@ publish.workspace = true
 pitch-resolver = { path = "../pitch-resolver" }
 score-model = { path = "../score-model" }
 layout-prop = { path = "../layout-prop" }
+perf-render = { path = "../perf-render" }

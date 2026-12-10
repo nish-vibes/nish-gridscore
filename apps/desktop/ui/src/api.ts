@@ -63,6 +63,28 @@ async function call(cmd: string, args?: Record<string, unknown>): Promise<Reply>
 
 export type Command = Record<string, unknown> & { cmd: string };
 
+export interface Playhead {
+  tick: number;
+  playing: boolean;
+}
+
+export const playback = {
+  start: async (fromTick: number, loop: [number, number] | null, metronome: boolean, playedTiming: boolean) => {
+    if (!inTauri()) throw new Error(BROWSER);
+    await invoke("play_start", {
+      fromTick: Math.round(fromTick),
+      loopStart: loop ? Math.round(loop[0]) : 0,
+      loopEnd: loop ? Math.round(loop[1]) : 0,
+      metronome,
+      playedTiming,
+    });
+  },
+  stop: async () => {
+    if (inTauri()) await invoke("play_stop");
+  },
+  position: () => invoke<Playhead>("play_position"),
+};
+
 export const score = {
   view: () => call("score_view"),
   execute: (command: Command, selection: number[]) => call("score_execute", { command: JSON.stringify(command), selection }),

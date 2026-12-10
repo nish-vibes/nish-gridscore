@@ -10,6 +10,18 @@ use score_model::step_input::{StepInput, StepKey};
 use score_model::text_command::{parse_text_command, TextContext};
 use score_model::{Command, History, Id, Project, Tick, TICKS_PER_QUARTER};
 
+/// What the audio engine needs to play the score from a point.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlaybackPlan {
+    /// (seconds, pitch, velocity); velocity 0 is a note-off.
+    pub notes: Vec<(f64, u8, u8)>,
+    /// (seconds, downbeat)
+    pub clicks: Vec<(f64, bool)>,
+    pub from_seconds: f64,
+    /// Loop start and end in seconds, when looping.
+    pub loop_seconds: Option<(f64, f64)>,
+}
+
 /// Bars shown even when the score is shorter, so there is room to write.
 pub const MIN_MEASURES: usize = 16;
 
@@ -193,6 +205,39 @@ impl Session {
             ("tie", Value::Bool(note.tie_forward)),
         ])
         .to_pretty()
+    }
+
+    /// The notes and clicks to play, from `from_tick`, optionally looping over a tick range.
+    pub fn playback_plan(
+        &self,
+        from_tick: Tick,
+        loop_ticks: Option<(Tick, Tick)>,
+        played_timing: bool,
+    ) -> PlaybackPlan {
+        let perf = perf_render::render(&self.project, perf_render::Options { played_timing });
+        let tempo = perf_render::TempoMap::new(&self.project.tempo_map);
+        let notes = perf
+            .events
+            .iter()
+            .map(|e| match e.kind {
+                perf_render::EventKind::NoteOn { pitch, velocity } => (e.seconds, pitch, velocity.max(1)),
+                perf_render::EventKind::NoteOff { pitch } => (e.seconds, pitch, 0),
+            })
+            .collect();
+        let clicks = perf.clicks.iter().map(|c| (c.seconds, c.downbeat)).collect();
+        let loop_seconds = loop_ticks.filter(|(a, b)| b > a).map(|(a, b)| (tempo.seconds(a.max(0)), tempo.seconds(b)));
+        let mut from_seconds = tempo.seconds(from_tick.max(0));
+        if let Some((a, b)) = loop_seconds {
+            if from_seconds < a || from_seconds >= b {
+                from_seconds = a;
+            }
+        }
+        PlaybackPlan { notes, clicks, from_seconds, loop_seconds }
+    }
+
+    /// The tick at a playback time, for the playhead.
+    pub fn tick_at_seconds(&self, seconds: f64) -> f64 {
+        perf_render::TempoMap::new(&self.project.tempo_map).tick(seconds)
     }
 
     pub fn save(&mut self) -> String {

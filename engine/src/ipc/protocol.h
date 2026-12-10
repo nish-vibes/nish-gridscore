@@ -16,8 +16,8 @@
 
 namespace gridscore::ipc {
 
-constexpr uint32_t PROTOCOL_VERSION = 1;
-constexpr uint32_t MAX_FRAME_BYTES = 1u << 20;
+constexpr uint32_t PROTOCOL_VERSION = 2;
+constexpr uint32_t MAX_FRAME_BYTES = 8u << 20;
 
 struct Frame {
     uint8_t tag = 0;
@@ -30,7 +30,12 @@ struct ListDevices {};
 struct OpenDevice { std::string driver, device; };
 struct PlayTestTone { float frequencyHz = 440.0f; uint32_t durationMs = 1000; };
 struct Stop {};
-using Command = std::variant<Ping, ListDevices, OpenDevice, PlayTestTone, Stop>;
+struct NoteEvent { double seconds = 0; uint8_t pitch = 0, velocity = 0; }; // velocity 0 = note off
+struct ClickEvent { double seconds = 0; bool downbeat = false; };
+struct LoadPerformance { std::vector<NoteEvent> notes; std::vector<ClickEvent> clicks; };
+struct Play { double fromSeconds = 0, loopStart = 0, loopEnd = 0; bool metronome = false; };
+struct GetPosition {};
+using Command = std::variant<Ping, ListDevices, OpenDevice, PlayTestTone, Stop, LoadPerformance, Play, GetPosition>;
 
 // Events (engine to app).
 struct DeviceInfo { std::string driver, name; };
@@ -40,7 +45,10 @@ struct DeviceOpened { std::string driver, device; uint32_t sampleRate = 0, buffe
 struct TestToneStarted {};
 struct Stopped {};
 struct Error { uint32_t code = 0; std::string message; };
-using Event = std::variant<Pong, DeviceList, DeviceOpened, TestToneStarted, Stopped, Error>;
+struct Loaded { uint32_t notes = 0; };
+struct Playing { uint32_t sampleRate = 0; };
+struct Position { double seconds = 0; bool playing = false; };
+using Event = std::variant<Pong, DeviceList, DeviceOpened, TestToneStarted, Stopped, Error, Loaded, Playing, Position>;
 
 // Error codes sent in Error events.
 enum ErrorCode : uint32_t {
@@ -64,6 +72,16 @@ public:
         std::memcpy(&bits, &v, 4);
         return u32(bits);
     }
+    Writer& f64(double v) {
+        uint64_t bits;
+        std::memcpy(&bits, &v, 8);
+        for (int i = 0; i < 8; ++i) bytes.push_back(static_cast<uint8_t>(bits >> (8 * i)));
+        return *this;
+    }
+    Writer& u8(uint8_t v) {
+        bytes.push_back(v);
+        return *this;
+    }
     Writer& str(const std::string& s) {
         u32(static_cast<uint32_t>(s.size()));
         bytes.insert(bytes.end(), s.begin(), s.end());
@@ -84,6 +102,9 @@ inline Frame encode(const Event& e) {
     else if (std::holds_alternative<TestToneStarted>(e)) { tag = 4; }
     else if (std::holds_alternative<Stopped>(e)) { tag = 5; }
     else if (auto* x = std::get_if<Error>(&e)) { tag = 6; w.u32(x->code).str(x->message); }
+    else if (auto* l = std::get_if<Loaded>(&e)) { tag = 7; w.u32(l->notes); }
+    else if (auto* p = std::get_if<Playing>(&e)) { tag = 8; w.u32(p->sampleRate); }
+    else if (auto* q = std::get_if<Position>(&e)) { tag = 9; w.f64(q->seconds).u8(q->playing ? 1 : 0); }
     return Frame { tag, std::move(w.bytes) };
 }
 
@@ -95,6 +116,15 @@ inline Frame encode(const Command& c) {
     else if (auto* o = std::get_if<OpenDevice>(&c)) { tag = 3; w.str(o->driver).str(o->device); }
     else if (auto* t = std::get_if<PlayTestTone>(&c)) { tag = 4; w.f32(t->frequencyHz).u32(t->durationMs); }
     else if (std::holds_alternative<Stop>(c)) tag = 5;
+    else if (auto* l = std::get_if<LoadPerformance>(&c)) {
+        tag = 6;
+        w.u32(static_cast<uint32_t>(l->notes.size()));
+        for (auto& n : l->notes) w.f64(n.seconds).u8(n.pitch).u8(n.velocity);
+        w.u32(static_cast<uint32_t>(l->clicks.size()));
+        for (auto& k : l->clicks) w.f64(k.seconds).u8(k.downbeat ? 1 : 0);
+    }
+    else if (auto* p = std::get_if<Play>(&c)) { tag = 7; w.f64(p->fromSeconds).f64(p->loopStart).f64(p->loopEnd).u8(p->metronome ? 1 : 0); }
+    else if (std::holds_alternative<GetPosition>(c)) tag = 8;
     return Frame { tag, std::move(w.bytes) };
 }
 
@@ -116,6 +146,19 @@ public:
         float v;
         std::memcpy(&v, &bits, 4);
         return v;
+    }
+    double f64() {
+        if (!need(8)) return 0;
+        uint64_t bits = 0;
+        for (int i = 0; i < 8; ++i) bits |= static_cast<uint64_t>(data[pos + i]) << (8 * i);
+        pos += 8;
+        double v;
+        std::memcpy(&v, &bits, 8);
+        return v;
+    }
+    uint8_t u8() {
+        if (!need(1)) return 0;
+        return data[pos++];
     }
     std::string str() {
         uint32_t n = u32();
@@ -145,6 +188,21 @@ inline std::optional<Command> decodeCommand(const Frame& f) {
         case 3: { OpenDevice o; o.driver = r.str(); o.device = r.str(); c = o; break; }
         case 4: { PlayTestTone t; t.frequencyHz = r.f32(); t.durationMs = r.u32(); c = t; break; }
         case 5: c = Stop {}; break;
+        case 6: {
+            LoadPerformance l;
+            uint32_t n = r.u32();
+            if (n > r.remaining() / 10) return std::nullopt;
+            l.notes.reserve(n);
+            for (uint32_t i = 0; i < n; ++i) { NoteEvent e; e.seconds = r.f64(); e.pitch = r.u8(); e.velocity = r.u8(); l.notes.push_back(e); }
+            uint32_t k = r.u32();
+            if (k > r.remaining() / 9) return std::nullopt;
+            l.clicks.reserve(k);
+            for (uint32_t i = 0; i < k; ++i) { ClickEvent e; e.seconds = r.f64(); e.downbeat = r.u8() != 0; l.clicks.push_back(e); }
+            c = std::move(l);
+            break;
+        }
+        case 7: { Play p; p.fromSeconds = r.f64(); p.loopStart = r.f64(); p.loopEnd = r.f64(); p.metronome = r.u8() != 0; c = p; break; }
+        case 8: c = GetPosition {}; break;
         default: return std::nullopt;
     }
     if (!r.ok || !r.atEnd()) return std::nullopt;
@@ -168,6 +226,9 @@ inline std::optional<Event> decodeEvent(const Frame& f) {
         case 4: e = TestToneStarted {}; break;
         case 5: e = Stopped {}; break;
         case 6: { Error x; x.code = r.u32(); x.message = r.str(); e = x; break; }
+        case 7: e = Loaded { r.u32() }; break;
+        case 8: e = Playing { r.u32() }; break;
+        case 9: { Position p; p.seconds = r.f64(); p.playing = r.u8() != 0; e = p; break; }
         default: return std::nullopt;
     }
     if (!r.ok || !r.atEnd()) return std::nullopt;
